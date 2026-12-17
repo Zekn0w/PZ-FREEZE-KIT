@@ -120,7 +120,7 @@ The kit isn't digitally signed, so you may see warnings. This is expected.
 ## Quick start
 
 1. Pick the build you want and download it from Steam (see [Step 1](#step-1-download-the-old-build)). The kit can walk you through this.
-2. Download the kit: click the green **Code** button at the top of this page, then **Download ZIP**, and unzip it into a folder.
+2. Download the kit: get **PZ_Freeze_Kit_vX.Y.Z.zip** from the [latest release](https://github.com/Zekn0w/PZ-FREEZE-KIT/releases/latest) and unzip it into a folder. The release notes list the fingerprints to [verify your download](#verify-your-download).
 3. Optional but recommended: [verify your download](#verify-your-download).
 4. Close Project Zomboid, double-click **Run_PZ_Freeze_Kit.cmd** and answer the questions.
 5. Launch with the new **Project Zomboid &lt;name&gt;** desktop shortcut.
