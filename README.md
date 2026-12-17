@@ -1,84 +1,188 @@
 # PZ Freeze Kit
-Keep Project Zomboid on an older build, with your mods frozen exactly as they are.
 
-## What It Does
-Steam updates the game and your Workshop mods on its own. This kit sets up a second copy of the game on an older build. That copy gets its own settings folder and its own local copies of your mods, so Steam updates can't change it. Your normal Steam copy keeps updating like usual.
+**Keep Project Zomboid on the build you want, with your mods frozen exactly as they are.**
 
-## Is It Safe?
-- The script never downloads anything and never connects to the internet.
-- It never deletes or moves your files. It only copies them.
-- Your normal Zomboid folder and your Steam install are never changed.
-- It edits two files in the old-build folder (ProjectZomboid64.json and steam_appid.txt). It backs up ProjectZomboid64.json first, as ProjectZomboid64.json.freezekit-backup.
-- It shows you the full plan and asks before it changes anything.
-- It's plain text. Right-click PZ_Freeze_Kit.cmd and open it in Notepad to read every line before you run it.
-- Only use a copy you got from someone you trust, and read it first. Never run a version someone changed without checking it.
-- Get the old build only from Steam itself (step 1). Skip any website that offers game files or manifest downloads.
+Steam updates Project Zomboid and every Workshop mod automatically, and there's no setting to turn that off. One update can break a large modpack overnight. PZ Freeze Kit sets up a second, locked copy of the game on an older build, with its own settings folder and its own local copies of your mods. Steam can't touch it. Your normal Steam copy keeps updating as usual, so you can move to the new build once your mods catch up.
 
+![Platform](https://img.shields.io/badge/platform-Windows-0078D6)
+![Game](https://img.shields.io/badge/Project%20Zomboid-Build%2042-8B0000)
+![Status](https://img.shields.io/badge/status-early%20release-orange)
 
-## Step 1. Download The Old Build (from Steam, about 10 minutes)
-1. Go to steamdb.info/depot/108604/manifests/ (the Windows depot for Project Zomboid).
-2. Find the build you want. Use the newest row dated before the update you want to avoid. Skip rows marked pre-release.
-3. Copy that row's long number. That's the manifest ID.
-4. Press Windows key + R, type steam://open/console and press Enter. Steam opens a Console tab.
-5. Type this, with your manifest ID at the end, and press Enter:
-    download_depot 108600 108604 YOUR_MANIFEST_ID
-6. Wait for "Depot download complete". It saves to:
-    Steam\steamapps\content\app_108600\depot_108604
+---
 
+## Contents
 
-## Step 2. Run The Kit
+- [Features](#features)
+- [Safety](#safety)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Step-by-step guide](#step-by-step-guide)
+- [Good to know](#good-to-know)
+- [Troubleshooting](#troubleshooting)
+- [Uninstall](#uninstall)
+
+---
+
+## Features
+
+- **One script, one run.** Answer a few questions, review the plan, and it does the rest.
+- **Separate user folder.** Your settings, keybinds, mod options, mod lists and saves are copied into their own folder (for example `Zomboid_42.22.2`), so the two copies never mix.
+- **Mods frozen as local copies.** Every Workshop mod is copied into the frozen folder, so Workshop updates can't change it.
+- **ZombieBuddy support.** Optionally sets up [ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) in the old build, for Java mods such as Project Viewpoint.
+- **Memory setting.** Sets the game's memory limit, sized to your PC. Big modpacks crash at the default 3 GB.
+- **Desktop shortcuts.** Creates a normal shortcut and a debug shortcut, both pointed at the frozen setup.
+- **Handles folder-name clashes.** If two Workshop items use the same mod folder name, the second is copied under a unique name instead of being skipped.
+
+## Safety
+
+The kit is built to be safe to run and easy to audit.
+
+| | |
+|---|---|
+| 🌐 **No internet** | It never downloads anything or connects anywhere. The old build comes from Steam's own console (step 1). |
+| 🗑️ **No deleting** | It never deletes or moves files. It only copies. |
+| 🔒 **Your normal setup is untouched** | Your normal `Zomboid` folder and your Steam install are never changed. |
+| 💾 **Backups** | The one game file it edits, `ProjectZomboid64.json`, is backed up first as `ProjectZomboid64.json.freezekit-backup`. |
+| ✅ **Asks first** | It shows the full plan and changes nothing until you confirm. |
+| 📝 **Logged** | Everything it does is written to `FreezeKit_log.txt` in the frozen folder. |
+| 👀 **Readable** | It's a plain-text script. Open `PZ_Freeze_Kit.cmd` in Notepad to read every line before you run it. |
+
+> [!CAUTION]
+> Only download this kit from this repository, and only get the game build from Steam itself. Avoid any site that offers Project Zomboid game files or manifest downloads.
+
+## Requirements
+
+- Windows 10 or 11
+- Project Zomboid on Steam
+- Enough free disk space for a copy of your `Zomboid` folder and your Workshop mods. The kit checks this before it starts.
+- Administrator permission (it edits files in the old build's folder under Program Files)
+
+## Quick start
+
+1. Download the old build with Steam's console (see [Step 1](#step-1-download-the-old-build)).
+2. Download **PZ_Freeze_Kit.cmd** from the [latest release](../../releases/latest).
+3. Close Project Zomboid, double-click the script and answer the questions.
+4. Launch with the new **Project Zomboid &lt;name&gt;** desktop shortcut.
+
+---
+
+## Step-by-step guide
+
+### Step 1: Download the old build
+
+This uses Steam's own download command, so the files come straight from Steam. It takes about 10 minutes.
+
+1. Open the Windows depot's manifest list on SteamDB: [steamdb.info/depot/108604/manifests](https://steamdb.info/depot/108604/manifests/)
+2. Find the newest row dated **before** the update you want to avoid. Skip rows marked *pre-release*.
+3. Copy that row's long number. That's the **manifest ID**.
+4. Press <kbd>Win</kbd> + <kbd>R</kbd>, type `steam://open/console` and press <kbd>Enter</kbd>. Steam opens a Console tab.
+5. Enter this, with your manifest ID at the end:
+   ```
+   download_depot 108600 108604 YOUR_MANIFEST_ID
+   ```
+6. Wait for **Depot download complete**. The files are saved to:
+   ```
+   Steam\steamapps\content\app_108600\depot_108604
+   ```
+
+### Step 2: Run the kit
+
 1. Close Project Zomboid.
-2. Double-click PZ_Freeze_Kit.cmd and say yes to the administrator prompt.
-   If Windows says "Windows protected your PC", click More info, then Run anyway.
-3. Answer the questions. Pressing Enter takes the suggested answer in [brackets].
-   - Name: a label for this copy, like 42.22.2. Your frozen folder becomes Zomboid_42.22.2.
-   - Memory: how much RAM the game may use. The suggestion is half your RAM, up to 16 GB.
-     Big modpacks crash at the default 3 GB.
-   - ZombieBuddy: say yes if you use Java mods like Viewpoint.
-   - Copy mods: say yes. This is what protects them from Workshop updates.
-   - Start without Steam: say yes to be safe. See NOTES.
-4. Check the plan it shows and type y to go ahead. The mod copy can take a while.
+2. Double-click **PZ_Freeze_Kit.cmd** and approve the administrator prompt.
+   If Windows shows *Windows protected your PC*, click **More info**, then **Run anyway**.
+3. Answer the questions. Press <kbd>Enter</kbd> to accept the suggested answer shown in [brackets].
 
+   | Question | What to choose |
+   |---|---|
+   | **Name** | A label for this copy, such as `42.22.2`. Your frozen folder becomes `Zomboid_42.22.2`. |
+   | **Memory** | How much RAM the game may use. The suggestion is half your RAM, up to 16 GB. |
+   | **ZombieBuddy** | Yes, if you use Java mods such as Project Viewpoint. |
+   | **Copy mods** | Yes. This is what protects your mods from Workshop updates. |
+   | **Start without Steam** | Yes, to be safe. See [Good to know](#good-to-know). |
 
-## Step 3. First Launch
-1. Use the new desktop shortcut "Project Zomboid <your name>".
-   Don't double-click the exe directly. The shortcut is what points it at the frozen folder.
+4. Review the plan and type `y` to continue. Copying mods can take a while.
+
+### Step 3: First launch
+
+1. Launch with the **Project Zomboid &lt;name&gt;** desktop shortcut.
+   Don't double-click the exe directly. The shortcut is what points the game at the frozen folder.
 2. Check the build number on the main menu.
-3. Open the Mods menu once. If the game turned off any mod, turn it back on, and in your save's mod list too.
-4. If ZombieBuddy asks you to approve Java mods, hold Shift while launching and approve them.
+3. Open the **Mods** menu once. If the game switched off any mod, switch it back on, in your save's mod list too.
+4. If ZombieBuddy asks you to approve Java mods, hold <kbd>Shift</kbd> while launching and approve them.
 
+### Step 4 (optional): Add it to your Steam library
 
-## Step 4 (Optional). Add It To Your Steam Library
-1. In Steam: Games menu > Add a Non-Steam Game to My Library > Browse.
-2. Pick ProjectZomboid64.exe in the old-build folder.
-3. Right-click the new entry > Properties.
-   - Launch Options: paste the line the kit printed at the end, for example
-    -cachedir="C:\Users\YOU\Zomboid_42.22.2" -nosteam
-   - Start In: the old-build folder.
+1. In Steam, open **Games** → **Add a Non-Steam Game to My Library** → **Browse**.
+2. Select `ProjectZomboid64.exe` in the old build's folder.
+3. Right-click the new entry and open **Properties**.
+   - **Launch Options:** paste the line the kit printed at the end, for example:
+     ```
+     -cachedir="C:\Users\YOU\Zomboid_42.22.2" -nosteam
+     ```
+   - **Start In:** the old build's folder.
 
+---
 
-## Notes
-- Saves: your saves are copied once. After that, each copy has its own saves.
-- -nosteam: the frozen copy runs without Steam, so the Workshop can't slip in newer mods. It also means no Steam servers, invites or achievements in that copy. Without -nosteam it connects to Steam, and local copies should still be preferred over Workshop ones. Test that on your setup before relying on it.
-- Logs: the frozen copy writes its logs (console.txt) into the frozen folder, not your normal Zomboid folder.
-- Renamed folders: if two Workshop items used the same mod folder name, the second is copied as FolderName_WorkshopID. The game finds mods by their ID, so this is fine. Details are in FreezeKit_log.txt.
-- Run it again: it's safe to rerun. It never overwrites newer files in the frozen folder.
+## Good to know
 
+- **Saves are copied once.** After that, each copy keeps its own saves.
+- **About `-nosteam`.** The frozen copy runs without connecting to Steam, so newer Workshop mods can't slip in. It also means no Steam servers, invites or achievements in that copy. Without `-nosteam`, local copies should still take priority over Workshop ones, but test that on your setup before relying on it.
+- **Logs move too.** The frozen copy writes `console.txt` to the frozen folder, not your normal `Zomboid` folder.
+- **Renamed folders.** If two Workshop items use the same mod folder name, the second is copied as `FolderName_WorkshopID`. The game finds mods by their ID, not their folder name, so this is fine. Details are in `FreezeKit_log.txt`.
+- **Safe to run again.** Rerunning never overwrites newer files in the frozen folder.
 
-## Troubleshooting: "Could not find JavaModZBS on Steam profile"
-Which mod: so far this has only happened with Project Viewpoint (Workshop 3809306528). If a different mod shows this error, don't assume it's the same issue. Check that mod's page or ask its author first.
-Symptom: the game crashes at the main menu, or Viewpoint doesn't load. In console.txt, ZombieBuddy says "ZBS verification invalid" and "Could not find JavaModZBS ... on Steam profile", then "Excluded" for that mod.
-Cause: Java mod authors sign their mods, and ZombieBuddy checks that signature against a key on the author's Steam profile. If the author removes or changes that key, ZombieBuddy can't confirm the mod is really theirs, so it blocks it. Other mods that need it can then crash the game. This is on the author's side, not yours.
-If the message says "HTTP 429" instead, Steam is just rate-limiting the check. Wait 10 to 15 minutes and launch again.
+## Troubleshooting
 
-Safe fix: wait for the author to put the key back, and check the mod's Workshop page or Discord. To play in the meantime, turn off the mods that depend on the blocked one.
+<details>
+<summary><b>The game crashes silently with nothing in console.txt</b></summary>
 
-Workaround (use with care, Viewpoint only): some players delete Viewpoint's ZBS signature file from the mod's folder (your frozen mods folder, or the Workshop folder). With no signature to check, ZombieBuddy loads the mod again.
-**WARNING:** this switches off the one check that catches tampered or fake Java mods. Java mods have full access to your PC. Only do this for a mod you got from its original Workshop page and fully trust. Never do it for a mod from a reupload, a zip someone sent you, or an unknown source. The kit only copies the Viewpoint you already have from the Workshop, so if yours came from a reupload, the frozen copy is that reupload too. Steam may put the file back when the mod updates.
+<br>
 
+Look for a file named `hs_err_pid*.log` in the old build's folder. If it mentions running out of memory, run the kit again and choose more memory, or edit the `-Xmx` value in `ProjectZomboid64.json`.
 
-## To Undo
-- Delete the two desktop shortcuts.
-- Delete the Zomboid_<name> folder in your user folder. Back up any saves you want first.
-- Delete the old-build folder (Steam\steamapps\content\app_108600\depot_108604).
-Your normal Zomboid folder and Steam copy were never changed, so there's nothing else to undo.
+</details>
+
+<details>
+<summary><b>Some mods are missing after the first launch</b></summary>
+
+<br>
+
+If the game can't find a mod on its first launch, it quietly switches that mod off. Open the **Mods** menu and switch it back on, in your save's mod list too. Mods that depend on another mod also stay off until that mod is back.
+
+</details>
+
+<details>
+<summary><b>"Could not find JavaModZBS on Steam profile"</b> (Project Viewpoint)</summary>
+
+<br>
+
+**Which mod:** so far this has only happened with Project Viewpoint (Workshop 3809306528). If a different mod shows this error, don't assume it's the same issue. Check that mod's page or ask its author first.
+
+**Symptom:** the game crashes at the main menu, or Viewpoint doesn't load. In `console.txt`, ZombieBuddy reports `ZBS verification invalid` and `Could not find JavaModZBS ... on Steam profile`, then `Excluded` for that mod.
+
+**Cause:** Java mod authors sign their mods, and ZombieBuddy checks that signature against a key on the author's Steam profile. If the author removes or changes that key, ZombieBuddy can't confirm the mod is really theirs, so it blocks it, and mods that depend on it can crash the game. This is on the author's side.
+
+If the message says `HTTP 429` instead, Steam is only rate-limiting the check. Wait 10 to 15 minutes and launch again.
+
+**Safe fix:** wait for the author to restore the key, and watch the mod's Workshop page or Discord. To play in the meantime, switch off the mods that depend on Viewpoint.
+
+**Workaround (use with care, Viewpoint only):** some players delete Viewpoint's ZBS signature file from the mod's folder (your frozen mods folder, or the Workshop folder). With no signature to check, ZombieBuddy loads the mod again.
+
+> [!WARNING]
+> This switches off the one check that catches tampered or fake Java mods, and Java mods have full access to your PC. Only do this with Viewpoint from its original Workshop page that you fully trust. Never do it with a reupload, a zip someone sent you, or an unknown source. The kit only copies the Viewpoint you already have from the Workshop, so if yours came from a reupload, the frozen copy is that reupload too. Steam may restore the file when the mod updates.
+
+</details>
+
+---
+
+## Uninstall
+
+1. Delete the two desktop shortcuts.
+2. Delete the `Zomboid_<name>` folder in your user folder. Back up any saves you want to keep first.
+3. Delete the old build's folder: `Steam\steamapps\content\app_108600\depot_108604`.
+
+Your normal `Zomboid` folder and Steam install were never changed, so there's nothing else to undo.
+
+---
+
+<sub>Not affiliated with The Indie Stone, Valve or any mod author. Project Zomboid is a trademark of The Indie Stone.</sub>
