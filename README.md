@@ -42,7 +42,7 @@ The kit is built to be safe to run and easy to audit.
 
 | | |
 |---|---|
-| 🌐 **No internet** | It never downloads anything or connects anywhere. The old build comes from Steam's own console (step 1). |
+| 🌐 **No internet** | The script never connects to the internet itself. The optional download helper only opens the SteamDB page in your browser and Steam's console. You paste the download command into Steam yourself, so the game files come straight from Steam. |
 | 🗑️ **No deleting** | It never deletes or moves files. It only copies. |
 | 🔒 **Your normal setup is untouched** | Your normal `Zomboid` folder and your Steam install are never changed. |
 | 💾 **Backups** | The one game file it edits, `ProjectZomboid64.json`, is backed up first as `ProjectZomboid64.json.freezekit-backup`. |
@@ -76,7 +76,7 @@ You can confirm your copy is exactly the one published here and hasn't been chan
    | File | SHA-256 |
    |---|---|
    | `Run_PZ_Freeze_Kit.cmd` | `73E26BC2098BA5E8DC299FD1E7AC01ABB4C7D55030A3F3F3D3BBD34D472B2F70` |
-   | `PZ_Freeze_Kit.ps1` | `0C594289A881594ACB4B640B7B0FD64AC73DE9C5B48282585A61407DF635BEFE` |
+   | `PZ_Freeze_Kit.ps1` | `5C6A9197617A23DDDAC79551103A7D809B7A424ABE3E54C5176A973295B5FE67` |
 
 If either one doesn't match, don't run it. Download the kit again from this page.
 
@@ -93,12 +93,17 @@ The kit isn't digitally signed, so you may see warnings. This is expected.
 
 - Windows 10 or 11
 - Project Zomboid on Steam
+- **Every mod you want to keep, subscribed on the Steam Workshop and fully downloaded.** The kit copies mods from your Workshop folder, so anything you haven't subscribed to won't be frozen.
+- **[ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) subscribed on the Workshop**, if you use Java mods such as Project Viewpoint. The kit copies its files from there.
 - Enough free disk space for a copy of your `Zomboid` folder and your Workshop mods. The kit checks this before it starts.
 - Administrator permission (it edits files in the old build's folder under Program Files)
 
+> [!IMPORTANT]
+> **Freeze before your mods update.** The kit freezes your mods exactly as they are in your Workshop folder when you run it. If Steam has already updated a mod for a newer build, that newer version is what gets frozen. The best time to run the kit is as soon as a game update lands and before mod authors push their updates. If a mod has already updated, check its Workshop page or Discord for an older version.
+
 ## Quick start
 
-1. Download the old build with Steam's console (see [Step 1](#step-1-download-the-old-build)).
+1. Pick the build you want and download it from Steam (see [Step 1](#step-1-download-the-old-build)). The kit can walk you through this.
 2. Download the kit: click the green **Code** button at the top of this page, then **Download ZIP**, and unzip it into a folder.
 3. Optional but recommended: [verify your download](#verify-your-download).
 4. Close Project Zomboid, double-click **Run_PZ_Freeze_Kit.cmd** and answer the questions.
@@ -112,15 +117,29 @@ The kit isn't digitally signed, so you may see warnings. This is expected.
 
 This uses Steam's own download command, so the files come straight from Steam. It takes about 10 minutes.
 
-1. Open the Windows depot's manifest list on SteamDB: [steamdb.info/depot/108604/manifests](https://steamdb.info/depot/108604/manifests/)
-2. Find the newest row dated **before** the update you want to avoid. Skip rows marked *pre-release*.
-3. Copy that row's long number. That's the **manifest ID**.
-4. Press <kbd>Win</kbd> + <kbd>R</kbd>, type `steam://open/console` and press <kbd>Enter</kbd>. Steam opens a Console tab.
-5. Enter this, with your manifest ID at the end:
+> [!TIP]
+> **Let the kit help.** If the kit doesn't find a downloaded old build, it offers to help. It opens the SteamDB build list in your browser and Steam's console, asks you to paste the manifest ID, then copies the full download command to your clipboard. You paste it into Steam's console and press <kbd>Enter</kbd>. You still choose the build yourself, using the guide below.
+
+#### Pick your version
+
+Every Project Zomboid update has its own **manifest ID** on SteamDB. To freeze a specific build, find its manifest:
+
+1. **Find when your build came out.** Check the game's patch notes on its [Steam news page](https://store.steampowered.com/news/app/108600) or SteamDB's [patches list](https://steamdb.info/app/108600/patchnotes/). Note the date the build you want was released, and the date of the update **after** it.
+2. **Open the manifest list** for the Windows depot: [steamdb.info/depot/108604/manifests](https://steamdb.info/depot/108604/manifests/)
+3. **Pick the right row.** Choose the newest row dated **after** your build came out and **before** the next update. Skip rows marked *pre-release* or tied to beta branches. Those are test builds.
+4. **Copy that row's long number.** That's the manifest ID.
+
+Not sure? The build number shows in a corner of the main menu once the game is running, so you can always check after downloading.
+
+#### Download it
+
+1. Have your manifest ID ready (see [Pick your version](#pick-your-version)).
+2. Press <kbd>Win</kbd> + <kbd>R</kbd>, type `steam://open/console` and press <kbd>Enter</kbd>. Steam opens a Console tab.
+3. Enter this, with your manifest ID at the end:
    ```
    download_depot 108600 108604 YOUR_MANIFEST_ID
    ```
-6. Wait for **Depot download complete**. The files are saved to:
+4. Wait for **Depot download complete**. The files are saved to:
    ```
    Steam\steamapps\content\app_108600\depot_108604
    ```

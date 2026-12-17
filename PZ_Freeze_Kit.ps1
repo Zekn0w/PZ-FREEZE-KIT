@@ -6,10 +6,12 @@
 #  PZ Freeze Kit  -  keep a Project Zomboid build and its mods exactly as they are
 #
 #  Safety:
-#   - Never downloads anything and never connects to the internet.
+#   - Never connects to the internet itself. The optional download helper
+#     only opens the SteamDB page in your browser and Steam's console, and
+#     you paste the download command into Steam yourself.
 #   - Never deletes or moves your files. It only copies.
 #   - Your normal Zomboid folder and your Steam install are never changed.
-#   - The two game files it edits in the old-build folder are backed up first.
+#   - The game file it edits (ProjectZomboid64.json) is backed up first.
 #   - Shows the full plan and asks before it changes anything.
 #   - Writes everything it did to FreezeKit_log.txt in the frozen folder.
 #  Start it with Run_PZ_Freeze_Kit.cmd. Read README.md first.
@@ -72,9 +74,35 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) {
         Write-Host "The old build was not found in the usual place:"
         Write-Host "  $depot"
-        Write-Host "If you have not downloaded it yet, see README.md, Step 1."
-        $depot = Ask "Paste the folder that contains ProjectZomboid64.exe for the old build" ''
-        if (-not $depot -or -not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) { throw "ProjectZomboid64.exe not found in that folder." }
+        Write-Host ""
+        if (YesNo "Do you want help downloading the old build from Steam now?" 'y') {
+            Write-Host ""
+            Write-Host "Opening the SteamDB build list in your browser and Steam's console..." -ForegroundColor Cyan
+            Start-Process 'https://steamdb.info/depot/108604/manifests/'
+            Start-Process 'steam://open/console'
+            Write-Host "On the SteamDB page, find the newest row dated BEFORE the update you want to avoid."
+            Write-Host "Skip rows marked pre-release. Copy that row's long number (the manifest ID)."
+            Write-Host "README.md, Step 1 explains how to pick the right one."
+            $manifest = ''
+            while ($manifest -notmatch '^\d{15,20}$') {
+                $manifest = (Ask "Paste the manifest ID" '').Trim()
+                if ($manifest -notmatch '^\d{15,20}$') { Write-Host "  That doesn't look like a manifest ID. It should be a long number with only digits." -ForegroundColor Yellow }
+            }
+            $cmd = "download_depot 108600 108604 $manifest"
+            Set-Clipboard -Value $cmd
+            Write-Host ""
+            Write-Host "This command is now copied to your clipboard:" -ForegroundColor Cyan
+            Write-Host "  $cmd" -ForegroundColor White
+            Write-Host "In Steam's Console tab, paste it (Ctrl+V) and press Enter."
+            Write-Host "Wait until Steam says 'Depot download complete'. It can take 10 minutes or more."
+            Read-Host "When it's complete, press Enter here to continue" | Out-Null
+        }
+        if (-not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) {
+            Write-Host "Still not found in the usual place. If Steam saved it somewhere else, paste that folder."
+            $depot = Ask "Paste the folder that contains ProjectZomboid64.exe for the old build" ''
+            if (-not $depot -or -not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) { throw "ProjectZomboid64.exe not found in that folder." }
+        }
+        Done "Old build found: $depot"
     }
     $normalInstall = Join-Path $steam 'steamapps\common\ProjectZomboid'
     if ((Resolve-Path -LiteralPath $depot).Path.TrimEnd('\') -ieq $normalInstall.TrimEnd('\')) {
@@ -105,6 +133,9 @@ try {
     $useZB = $false
     if ($hasZB) { $useZB = YesNo "ZombieBuddy found. Set it up in the old build (needed for Java mods like Viewpoint)?" 'y' }
 
+    Write-Host ""
+    Write-Host "Note: mods are frozen exactly as they are in your Workshop folder right now." -ForegroundColor Yellow
+    Write-Host "If Steam already updated some of them for a newer build, those newer versions are what get frozen." -ForegroundColor Yellow
     $copyMods  = YesNo "Copy all your Workshop mods in as local mods, so Steam updates can't change them?" 'y'
     $noSteam   = YesNo "Start without Steam (-nosteam)? Safest way to keep Workshop updates out. No Steam servers." 'y'
 
