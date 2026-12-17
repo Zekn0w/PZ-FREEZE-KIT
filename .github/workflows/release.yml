@@ -1,0 +1,57 @@
+name: Release
+
+# Builds a release whenever a version tag like v1.0.0 is pushed.
+# Runs on GitHub with this repo's own built-in token. No other secrets are used.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tagged version
+        uses: actions/checkout@v4
+
+      - name: Build the zip
+        run: |
+          mkdir -p dist/PZ_Freeze_Kit
+          cp Run_PZ_Freeze_Kit.cmd PZ_Freeze_Kit.ps1 README.md LICENSE dist/PZ_Freeze_Kit/
+          cd dist
+          zip -X -r "PZ_Freeze_Kit_${GITHUB_REF_NAME}.zip" PZ_Freeze_Kit
+
+      - name: Write release notes
+        run: |
+          {
+            echo "## PZ Freeze Kit ${GITHUB_REF_NAME}"
+            echo
+            echo "**Download \`PZ_Freeze_Kit_${GITHUB_REF_NAME}.zip\` below**, unzip it, then follow the [README](https://github.com/${GITHUB_REPOSITORY}#readme), starting with Step 1."
+            echo
+            echo "### Verify your download"
+            echo "In PowerShell, in the unzipped folder, run:"
+            echo
+            echo '```powershell'
+            echo 'Get-FileHash .\Run_PZ_Freeze_Kit.cmd, .\PZ_Freeze_Kit.ps1 -Algorithm SHA256'
+            echo '```'
+            echo
+            echo "| File | SHA-256 |"
+            echo "|---|---|"
+            for f in Run_PZ_Freeze_Kit.cmd PZ_Freeze_Kit.ps1; do
+              echo "| \`$f\` | \`$(sha256sum "$f" | cut -d' ' -f1 | tr a-f A-F)\` |"
+            done
+            echo "| \`PZ_Freeze_Kit_${GITHUB_REF_NAME}.zip\` | \`$(sha256sum "dist/PZ_Freeze_Kit_${GITHUB_REF_NAME}.zip" | cut -d' ' -f1 | tr a-f A-F)\` |"
+            echo
+            echo "If anything doesn't match, don't run it. Download it again from this page."
+          } > notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/PZ_Freeze_Kit_${GITHUB_REF_NAME}.zip" \
+            --title "PZ Freeze Kit ${GITHUB_REF_NAME}" \
+            --notes-file notes.md
