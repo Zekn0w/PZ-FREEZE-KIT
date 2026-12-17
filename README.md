@@ -12,7 +12,7 @@ Steam updates Project Zomboid and every Workshop mod automatically, and there's 
 ### In plain English
 
 - **What it does:** makes a second copy of Project Zomboid that stays on the version you choose, with your mods and settings locked in place.
-- **How long it takes:** about 10 minutes to download the old version from Steam, then a few minutes to an hour for the kit, depending on how many mods you have.
+- **How long it takes:** about 10 minutes to download the old version from Steam, then up to an hour or so for the kit. Copying the game files is the slow part, because Windows Defender scans each file as it's copied.
 - **What you end up with:** a desktop shortcut that opens the frozen copy. Your normal game, saves and settings keep working exactly as before.
 
 No modding experience needed. The kit asks simple questions and shows you everything it will do before it does it.
@@ -47,7 +47,7 @@ No modding experience needed. The kit asks simple questions and shows you everyt
 - **ZombieBuddy support.** Optionally sets up [ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) in the old build, for Java mods such as Project Viewpoint.
 - **Memory setting.** Sets the game's memory limit, sized to your PC. Big modpacks crash at the default 3 GB.
 - **Desktop shortcuts.** Creates a normal shortcut and a debug shortcut, both pointed at the frozen setup.
-- **Handles folder-name clashes.** If two Workshop items use the same mod folder name, the second is copied under a unique name instead of being skipped.
+- **Handles clashes and duplicates.** It reads each mod's ID to tell two *different* mods that share a folder name (both are kept, one under a new folder name) from two copies of the *same* mod (only one is kept). Each mod ends up in your frozen folder exactly once.
 
 ## Safety
 
@@ -90,7 +90,7 @@ You can confirm your copy is exactly the one published here and hasn't been chan
    | File | SHA-256 |
    |---|---|
    | `Run_PZ_Freeze_Kit.cmd` | `73E26BC2098BA5E8DC299FD1E7AC01ABB4C7D55030A3F3F3D3BBD34D472B2F70` |
-   | `PZ_Freeze_Kit.ps1` | `787EBB84A808BCAA5E588CD2905AF46AD47D720105764F02BF764FAD80047CF2` |
+   | `PZ_Freeze_Kit.ps1` | `90B881D2A2F876FD74CB26C770B8346FCF915C63603834B1EDBB494EE6ECF367` |
 
 If either one doesn't match, don't run it. Download the kit again from this page.
 
@@ -188,7 +188,7 @@ Not sure? The build number shows in a corner of the main menu once the game is r
    | **Copy mods** | Yes. This is what protects your mods from Workshop updates. |
    | **Start without Steam** | Yes, to be safe. See [Good to know](#good-to-know). |
 
-4. Review the plan and type `y` to continue. Copying the game and your mods can take a while.
+4. Review the plan and type `y` to continue. Copying the game files can take up to an hour while Windows Defender scans them. The window may look stuck during this step. Leave it running.
 5. At the end, the kit tells you the original download in Steam's folder isn't needed anymore. You can delete it yourself to free up space. The kit never deletes it for you.
 
 ### Step 3: First launch
@@ -219,7 +219,7 @@ When the kit finishes, it also puts a text file on your desktop called **How to 
 - **Saves are copied once.** After that, each copy keeps its own saves.
 - **About `-nosteam`.** The frozen copy runs without connecting to Steam, so newer Workshop mods can't slip in. It also means no Steam servers, invites or achievements in that copy. Without `-nosteam`, local copies should still take priority over Workshop ones, but test that on your setup before relying on it.
 - **Logs move too.** The frozen copy writes `console.txt` to the frozen folder, not your normal `Zomboid` folder.
-- **Renamed folders.** If two Workshop items use the same mod folder name, the second is copied as `FolderName_WorkshopID`. The game finds mods by their ID, not their folder name, so this is fine. Details are in `FreezeKit_log.txt`.
+- **Clashes and duplicates.** The kit reads each mod's ID from its `mod.info`. If two *different* mods use the same folder name, both are kept, and the second is copied as `FolderName_WorkshopID`. The game finds mods by ID, not folder name, so this is fine. If two Workshop items contain the *same* mod (same ID), only one copy is kept, from the oldest Workshop item, which is usually the original upload. Every rename and skip is listed in `FreezeKit_log.txt`.
 - **Safe to run again.** Rerunning never overwrites newer files in the frozen folder. To reuse your existing game folder, enter the same folder and choose to use it as it is.
 - **Don't move the game folder by hand.** The shortcuts point to it. If you want it somewhere else, run the kit again and pick the new folder.
 - **Mods belong to their authors.** The frozen mods are copies of other people's work, for your own use only. Never zip up or share your frozen mods folder or your `Zomboid_<name>` folder. To play with friends, they should use the Workshop or run the kit themselves.

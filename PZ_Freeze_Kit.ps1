@@ -46,6 +46,52 @@ function Copy-Tree($from, $to, $extra) {
     if ($LASTEXITCODE -ge 8) { throw "Copy failed from $from (robocopy code $LASTEXITCODE)" }
 }
 
+# Mod IDs declared in a mod folder's mod.info files (B41 and B42 layouts).
+function Get-ModIds($folder) {
+    $ids = @()
+    foreach ($info in Get-ChildItem -LiteralPath $folder -Recurse -Filter 'mod.info' -File -ErrorAction SilentlyContinue) {
+        foreach ($line in [IO.File]::ReadAllLines($info.FullName)) {
+            if ($line -match '^\s*id\s*=\s*\\?(.+?)\s*$') { $ids += $Matches[1] }
+        }
+    }
+    return @($ids | Select-Object -Unique)
+}
+
+# Decide what to copy from the Workshop folder, without copying anything yet.
+#  copy   - normal mod folder
+#  rename - a DIFFERENT mod uses the same folder name, so it gets FolderName_WorkshopID
+#  skip   - the SAME mod (same mod IDs) was already taken from another Workshop item
+# Workshop items are read oldest first (lowest Workshop ID), so the original upload wins.
+function Get-ModCopyPlan($wsSrc) {
+    $order = { $n = 0L; if ([int64]::TryParse($_.Name, [ref]$n)) { $n } else { [int64]::MaxValue } }
+    $items = Get-ChildItem -LiteralPath $wsSrc -Directory | Sort-Object -Property @{ Expression = $order }, Name
+    $usedFolders = @{}
+    $haveIds = @{}
+    $plan = New-Object System.Collections.Generic.List[object]
+    foreach ($item in $items) {
+        $inner = Join-Path $item.FullName 'mods'
+        if (-not (Test-Path -LiteralPath $inner)) { continue }
+        foreach ($mod in (Get-ChildItem -LiteralPath $inner -Directory | Sort-Object Name)) {
+            $ids = @(Get-ModIds $mod.FullName)
+            $newIds = @($ids | Where-Object { -not $haveIds.ContainsKey($_.ToLower()) })
+            if ($ids.Count -gt 0 -and $newIds.Count -eq 0) {
+                $keptAs = @($ids | ForEach-Object { $haveIds[$_.ToLower()] } | Select-Object -Unique) -join ', '
+                $plan.Add([pscustomobject]@{ Action = 'skip'; Src = $mod.FullName; Name = $mod.Name; Item = $item.Name; Folder = $null; Ids = $ids; Note = "same mod ID as $keptAs" })
+                continue
+            }
+            $folder = $mod.Name; $action = 'copy'
+            if ($usedFolders.ContainsKey($folder.ToLower())) { $folder = "$($mod.Name)_$($item.Name)"; $action = 'rename' }
+            $usedFolders[$folder.ToLower()] = $true
+            $dupIds = @($ids | Where-Object { $haveIds.ContainsKey($_.ToLower()) })
+            foreach ($id in $ids) { if (-not $haveIds.ContainsKey($id.ToLower())) { $haveIds[$id.ToLower()] = "$folder (Workshop $($item.Name))" } }
+            $note = ''
+            if ($dupIds.Count) { $note = "also contains mod IDs already copied: $($dupIds -join ', ')" }
+            $plan.Add([pscustomobject]@{ Action = $action; Src = $mod.FullName; Name = $mod.Name; Item = $item.Name; Folder = $folder; Ids = $ids; Note = $note })
+        }
+    }
+    return $plan
+}
+
 $frozen = $null
 try {
     Write-Host ""
@@ -254,25 +300,30 @@ try {
         Write-Host "Copying Workshop mods... (big copy, let it run)"
         $modsDst = Join-Path $frozen 'mods'
         New-Item -ItemType Directory -Force -Path $modsDst | Out-Null
-        $seen = @{}; $count = 0; $renamed = @()
-        foreach ($item in Get-ChildItem -LiteralPath $wsSrc -Directory) {
-            $inner = Join-Path $item.FullName 'mods'
-            if (-not (Test-Path -LiteralPath $inner)) { continue }
-            foreach ($mod in Get-ChildItem -LiteralPath $inner -Directory) {
-                $key = $mod.Name.ToLower()
-                $folder = $mod.Name
-                if ($seen.ContainsKey($key) -and $seen[$key] -ne $item.Name) {
-                    $folder = "$($mod.Name)_$($item.Name)"
-                    $renamed += "$($mod.Name) (Workshop $($item.Name)) copied as $folder"
-                } else { $seen[$key] = $item.Name }
-                Copy-Tree $mod.FullName (Join-Path $modsDst $folder) @()
-                $count++
-            }
+        $plan = Get-ModCopyPlan $wsSrc
+        $count = 0
+        foreach ($p in $plan) {
+            if ($p.Action -eq 'skip') { continue }
+            Copy-Tree $p.Src (Join-Path $modsDst $p.Folder) @()
+            $count++
         }
         Done "$count mod folders copied"
-        if ($renamed.Count) {
-            foreach ($r in $renamed) { Log "RENAMED $r" }
-            Warn "$($renamed.Count) mod folders shared a name and were copied under a new name (listed in the log)"
+        $renamedList = @($plan | Where-Object { $_.Action -eq 'rename' })
+        $skippedList = @($plan | Where-Object { $_.Action -eq 'skip' })
+        $partialList = @($plan | Where-Object { $_.Action -ne 'skip' -and $_.Note })
+        foreach ($r in $renamedList) { Log "RENAMED $($r.Name) (Workshop $($r.Item)) copied as $($r.Folder): a different mod uses the same folder name" }
+        foreach ($k in $skippedList) { Log "SKIPPED $($k.Name) (Workshop $($k.Item)): $($k.Note)" }
+        foreach ($q in $partialList) { Log "CHECK   $($q.Folder) (Workshop $($q.Item)): $($q.Note)" }
+        if ($renamedList.Count) { Warn "$($renamedList.Count) different mods shared a folder name and were copied under a new name (see the log)" }
+        if ($skippedList.Count) { Done "$($skippedList.Count) duplicate copies of the same mod were skipped, so each mod is in your frozen folder once (see the log)" }
+        if ($partialList.Count) { Warn "$($partialList.Count) mod folders contain a mod ID that is also in another folder. Check the log if one of them misbehaves." }
+
+        # Leftover duplicates from an earlier kit version (never deleted, only reported)
+        foreach ($k in $skippedList) {
+            $old = Join-Path $modsDst "$($k.Name)_$($k.Item)"
+            if (Test-Path -LiteralPath $old) {
+                Warn "Leftover duplicate from an earlier run: $old  (the same mod is already in your frozen folder, you can delete this folder)"
+            }
         }
     }
 
