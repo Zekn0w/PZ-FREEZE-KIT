@@ -1,0 +1,229 @@
+<# : batch part (PowerShell skips this block)
+@echo off
+set "SELF=%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -LiteralPath $env:SELF -Raw))"
+echo.
+pause
+exit /b
+#>
+
+# =====================================================================
+#  PZ Freeze Kit  -  keep a Project Zomboid build and its mods exactly as they are
+#
+#  Safety:
+#   - Never downloads anything and never connects to the internet.
+#   - Never deletes or moves your files. It only copies.
+#   - Your normal Zomboid folder and your Steam install are never changed.
+#   - The two game files it edits in the old-build folder are backed up first.
+#   - Shows the full plan and asks before it changes anything.
+#   - Writes everything it did to FreezeKit_log.txt in the frozen folder.
+#  Read README.txt first.
+# =====================================================================
+
+$ErrorActionPreference = 'Stop'
+
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    Write-Host "Asking for administrator permission (needed to edit files in the old-build folder)..."
+    Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"`"$env:SELF`"`"" -Verb RunAs
+    Write-Host "Continue in the new window that opened. You can close this one."
+    return
+}
+
+$script:LogLines = New-Object System.Collections.Generic.List[string]
+function Log($m)  { $script:LogLines.Add("$(Get-Date -Format 'HH:mm:ss')  $m") }
+function Done($m) { Write-Host "  [OK] $m" -ForegroundColor Green; Log "OK   $m" }
+function Warn($m) { Write-Host "  [..] $m" -ForegroundColor Yellow; Log "NOTE $m" }
+function Fail($m) { Write-Host "  [!!] $m" -ForegroundColor Red; Log "FAIL $m" }
+function Ask($q, $default) {
+    $a = Read-Host "$q [$default]"
+    if ([string]::IsNullOrWhiteSpace($a)) { return $default } else { return $a.Trim().Trim('"') }
+}
+function YesNo($q, $default) {
+    $a = Ask "$q (y/n)" $default
+    return ($a -match '^(y|yes)$')
+}
+function Get-FolderSize($p) {
+    if (-not (Test-Path -LiteralPath $p)) { return 0 }
+    $s = (Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+    if ($s) { return [int64]$s } else { return 0 }
+}
+function Copy-Tree($from, $to, $extra) {
+    $rc = @($from, $to, '/E', '/XO', '/R:1', '/W:1', '/MT:16', '/NFL', '/NDL', '/NJH', '/NJS', '/NP') + $extra
+    & robocopy @rc | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Copy failed from $from (robocopy code $LASTEXITCODE)" }
+}
+
+$frozen = $null
+try {
+    Write-Host ""
+    Write-Host "=== PZ Freeze Kit ===" -ForegroundColor Cyan
+    Write-Host ""
+
+    if (Get-Process -Name 'ProjectZomboid64' -ErrorAction SilentlyContinue) { throw "Project Zomboid is running. Close it, then run this again." }
+
+    # ---- Find Steam and the downloaded old build ----
+    $steam = $null
+    try { $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction Stop).SteamPath -replace '/', '\' } catch {}
+    if (-not $steam -or -not (Test-Path -LiteralPath $steam)) { $steam = 'C:\Program Files (x86)\Steam' }
+
+    $depot = Join-Path $steam 'steamapps\content\app_108600\depot_108604'
+    if (-not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) {
+        Write-Host "The old build was not found in the usual place:"
+        Write-Host "  $depot"
+        Write-Host "If you have not downloaded it yet, see README.txt step 1."
+        $depot = Ask "Paste the folder that contains ProjectZomboid64.exe for the old build" ''
+        if (-not $depot -or -not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) { throw "ProjectZomboid64.exe not found in that folder." }
+    }
+    $normalInstall = Join-Path $steam 'steamapps\common\ProjectZomboid'
+    if ((Resolve-Path -LiteralPath $depot).Path.TrimEnd('\') -ieq $normalInstall.TrimEnd('\')) {
+        throw "That is your normal Steam install, which Steam keeps updating. Point this at the downloaded old build instead."
+    }
+
+    $userSrc  = Join-Path $env:USERPROFILE 'Zomboid'
+    $wsSrc    = Join-Path $steam 'steamapps\workshop\content\108600'
+    $zbLibs   = Join-Path $wsSrc '3619862853\mods\ZombieBuddy\libs'
+    $jsonPath = Join-Path $depot 'ProjectZomboid64.json'
+    if (-not (Test-Path -LiteralPath $userSrc)) { throw "Your Zomboid user folder was not found: $userSrc" }
+    if (-not (Test-Path -LiteralPath $jsonPath)) { throw "ProjectZomboid64.json not found in $depot" }
+
+    # ---- Questions ----
+    $label = Ask "Name for this frozen copy (letters, numbers, dots)" '42.22.2'
+    $label = ($label -replace '[^A-Za-z0-9._-]', '')
+    if (-not $label) { $label = 'frozen' }
+    $frozen = Join-Path $env:USERPROFILE "Zomboid_$label"
+
+    $ramGB = [math]::Floor((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+    $suggest = [math]::Max(4, [math]::Min(16, [math]::Floor($ramGB / 2)))
+    $memGB = 0
+    while ($memGB -lt 2 -or $memGB -gt [math]::Max(2, $ramGB - 4)) {
+        $memGB = [int](Ask "Game memory in GB (your PC has $ramGB GB)" "$suggest")
+    }
+
+    $hasZB = Test-Path -LiteralPath (Join-Path $zbLibs 'ZombieBuddy.jar')
+    $useZB = $false
+    if ($hasZB) { $useZB = YesNo "ZombieBuddy found. Set it up in the old build (needed for Java mods like Viewpoint)?" 'y' }
+
+    $copyMods  = YesNo "Copy all your Workshop mods in as local mods, so Steam updates can't change them?" 'y'
+    $noSteam   = YesNo "Start without Steam (-nosteam)? Safest way to keep Workshop updates out. No Steam servers." 'y'
+
+    # ---- Space check ----
+    Write-Host ""
+    Write-Host "Measuring size (this can take a minute)..."
+    $need = Get-FolderSize $userSrc
+    if ($copyMods) { $need += Get-FolderSize $wsSrc }
+    $drv = (Get-Item -LiteralPath $env:USERPROFILE).PSDrive
+    $free = (Get-PSDrive $drv.Name).Free
+    if ($need -gt ($free - 2GB)) { throw ("Not enough free space on {0}: needs about {1} GB, {2} GB free." -f $drv.Name, [math]::Round($need/1GB,1), [math]::Round($free/1GB,1)) }
+
+    # ---- Plan ----
+    $launchArgs = "-cachedir=`"$frozen`""
+    if ($noSteam) { $launchArgs += ' -nosteam' }
+    Write-Host ""
+    Write-Host "Here is the plan:" -ForegroundColor Cyan
+    Write-Host "  Old build folder:   $depot"
+    Write-Host "  Frozen user folder: $frozen  (copy of your Zomboid folder: settings, mod lists, saves)"
+    if ($copyMods) { Write-Host "  Workshop mods:      copied into $frozen\mods" }
+    if ($useZB)    { Write-Host "  ZombieBuddy:        zbNative.dll + ZombieBuddy.jar copied, launch setting added" }
+    Write-Host "  Memory:             $memGB GB (-Xmx$($memGB * 1024)m)"
+    Write-Host "  Also:               steam_appid.txt, desktop shortcuts 'Project Zomboid $label' and '(debug)'"
+    Write-Host "  Launch options:     $launchArgs"
+    Write-Host ("  Space needed:       about {0} GB ({1} GB free)" -f [math]::Round($need/1GB,1), [math]::Round($free/1GB,1))
+    Write-Host "  Nothing is deleted. Your normal Zomboid folder and Steam install are not touched."
+    Write-Host ""
+    if (-not (YesNo "Go ahead?" 'n')) { Write-Host "Cancelled. Nothing was changed."; return }
+    Write-Host ""
+    Log "Depot: $depot"; Log "Frozen: $frozen"; Log "Args: $launchArgs"
+
+    # ---- 1. Game settings file (backup first) ----
+    $bak = "$jsonPath.freezekit-backup"
+    if (-not (Test-Path -LiteralPath $bak)) { Copy-Item -LiteralPath $jsonPath -Destination $bak; Done "Backed up ProjectZomboid64.json" }
+    $text = [IO.File]::ReadAllText($jsonPath)
+    if ($text -match '-Xmx\d+[mMgG]') {
+        $text = [regex]::Replace($text, '-Xmx\d+[mMgG]', "-Xmx$($memGB * 1024)m")
+        Done "Memory set to $memGB GB"
+    } else { Warn "No memory setting found in ProjectZomboid64.json, left as is" }
+    if ($useZB -and $text -notmatch '-agentlib:zbNative') {
+        $m = [regex]::Match($text, '"vmArgs"\s*:\s*\[')
+        if (-not $m.Success) { throw "Could not find vmArgs in ProjectZomboid64.json" }
+        $after = $text.Substring($m.Index + $m.Length)
+        $entry = if ($after.TrimStart().StartsWith(']')) { "`r`n        `"-agentlib:zbNative`"" } else { "`r`n        `"-agentlib:zbNative`"," }
+        $text = $text.Substring(0, $m.Index + $m.Length) + $entry + $after
+        Done "ZombieBuddy launch setting added"
+    }
+    [IO.File]::WriteAllText($jsonPath, $text, (New-Object Text.UTF8Encoding $false))
+
+    # ---- 2. ZombieBuddy files ----
+    if ($useZB) {
+        foreach ($f in 'zbNative.dll', 'ZombieBuddy.jar') {
+            Copy-Item -LiteralPath (Join-Path $zbLibs $f) -Destination $depot -Force
+            Done "Copied $f"
+        }
+    }
+
+    # ---- 3. steam_appid.txt ----
+    [IO.File]::WriteAllText((Join-Path $depot 'steam_appid.txt'), '108600', (New-Object Text.ASCIIEncoding))
+    Done "steam_appid.txt created"
+
+    # ---- 4. Frozen user folder ----
+    Write-Host "Copying your Zomboid folder..."
+    Copy-Tree $userSrc $frozen @('/XD', (Join-Path $userSrc 'Logs'))
+    Done "Settings, mod lists and saves copied"
+
+    # ---- 5. Workshop mods as local mods ----
+    if ($copyMods) {
+        Write-Host "Copying Workshop mods... (big copy, let it run)"
+        $modsDst = Join-Path $frozen 'mods'
+        New-Item -ItemType Directory -Force -Path $modsDst | Out-Null
+        $seen = @{}; $count = 0; $renamed = @()
+        foreach ($item in Get-ChildItem -LiteralPath $wsSrc -Directory) {
+            $inner = Join-Path $item.FullName 'mods'
+            if (-not (Test-Path -LiteralPath $inner)) { continue }
+            foreach ($mod in Get-ChildItem -LiteralPath $inner -Directory) {
+                $key = $mod.Name.ToLower()
+                $folder = $mod.Name
+                if ($seen.ContainsKey($key) -and $seen[$key] -ne $item.Name) {
+                    $folder = "$($mod.Name)_$($item.Name)"
+                    $renamed += "$($mod.Name) (Workshop $($item.Name)) copied as $folder"
+                } else { $seen[$key] = $item.Name }
+                Copy-Tree $mod.FullName (Join-Path $modsDst $folder) @()
+                $count++
+            }
+        }
+        Done "$count mod folders copied"
+        if ($renamed.Count) {
+            foreach ($r in $renamed) { Log "RENAMED $r" }
+            Warn "$($renamed.Count) mod folders shared a name and were copied under a new name (listed in the log)"
+        }
+    }
+
+    # ---- 6. Shortcuts ----
+    $exe = Join-Path $depot 'ProjectZomboid64.exe'
+    $desktop = [Environment]::GetFolderPath('Desktop')
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($s in @(@{Name="Project Zomboid $label"; Args=$launchArgs}, @{Name="Project Zomboid $label (debug)"; Args="$launchArgs -debug"})) {
+        $lnk = $shell.CreateShortcut((Join-Path $desktop ($s.Name + '.lnk')))
+        $lnk.TargetPath = $exe; $lnk.Arguments = $s.Args; $lnk.WorkingDirectory = $depot; $lnk.IconLocation = "$exe,0"
+        $lnk.Save()
+        Done "Desktop shortcut: $($s.Name)"
+    }
+
+    Write-Host ""
+    Write-Host "All done." -ForegroundColor Cyan
+    Write-Host "Launch with the 'Project Zomboid $label' shortcut. The main menu should show the old build number."
+    Write-Host "To add it to your Steam library, see README.txt step 4. Launch options to paste:"
+    Write-Host "  $launchArgs" -ForegroundColor White
+    Write-Host "The first launch may turn off any mod it couldn't find. Re-check your mod list once."
+}
+catch {
+    Write-Host ""
+    Fail $_.Exception.Message
+    Write-Host "Nothing after this step was changed." -ForegroundColor Yellow
+}
+finally {
+    if ($frozen -and (Test-Path -LiteralPath $frozen) -and $script:LogLines.Count) {
+        $lp = Join-Path $frozen 'FreezeKit_log.txt'
+        [IO.File]::AppendAllLines($lp, [string[]]$script:LogLines)
+        Write-Host "Log saved: $lp"
+    }
+}
