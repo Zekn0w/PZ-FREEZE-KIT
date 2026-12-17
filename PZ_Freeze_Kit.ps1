@@ -208,7 +208,10 @@ try {
     Write-Host "Note: mods are frozen exactly as they are in your Workshop folder right now." -ForegroundColor Yellow
     Write-Host "If Steam already updated some of them for a newer build, those newer versions are what get frozen." -ForegroundColor Yellow
     $copyMods  = YesNo "Copy all your Workshop mods in as local mods, so Steam updates can't change them?" 'y'
-    $noSteam   = YesNo "Start without Steam (-nosteam)? Safest way to keep Workshop updates out. No Steam servers." 'y'
+    Write-Host ""
+    Write-Host "Starting without Steam (-nosteam) is what makes the game use your frozen mods." -ForegroundColor Yellow
+    Write-Host "With Steam connected, it loads your Workshop mods instead, even if frozen copies exist." -ForegroundColor Yellow
+    $noSteam   = YesNo "Start without Steam (-nosteam)? Recommended. No Steam servers in this copy." 'y'
 
     # ---- Space check ----
     Write-Host ""

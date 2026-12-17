@@ -90,7 +90,7 @@ You can confirm your copy is exactly the one published here and hasn't been chan
    | File | SHA-256 |
    |---|---|
    | `Run_PZ_Freeze_Kit.cmd` | `73E26BC2098BA5E8DC299FD1E7AC01ABB4C7D55030A3F3F3D3BBD34D472B2F70` |
-   | `PZ_Freeze_Kit.ps1` | `90B881D2A2F876FD74CB26C770B8346FCF915C63603834B1EDBB494EE6ECF367` |
+   | `PZ_Freeze_Kit.ps1` | `50535A5D140814B9F87C125ADA4E3F32DF8902950226583FC594B310639F4BE0` |
 
 If either one doesn't match, don't run it. Download the kit again from this page.
 
@@ -186,7 +186,7 @@ Not sure? The build number shows in a corner of the main menu once the game is r
    | **Memory** | How much RAM the game may use. The suggestion is half your RAM, up to 16 GB. |
    | **ZombieBuddy** | Yes, if you use Java mods such as Project Viewpoint. |
    | **Copy mods** | Yes. This is what protects your mods from Workshop updates. |
-   | **Start without Steam** | Yes, to be safe. See [Good to know](#good-to-know). |
+   | **Start without Steam** | **Yes.** This is what makes the game use your frozen mods. See [Good to know](#good-to-know). |
 
 4. Review the plan and type `y` to continue. Copying the game files can take up to an hour while Windows Defender scans them. The window may look stuck during this step. Leave it running.
 5. At the end, the kit tells you the original download in Steam's folder isn't needed anymore. You can delete it yourself to free up space. The kit never deletes it for you.
@@ -217,7 +217,7 @@ When the kit finishes, it also puts a text file on your desktop called **How to 
 ## Good to know
 
 - **Saves are copied once.** After that, each copy keeps its own saves.
-- **About `-nosteam`.** The frozen copy runs without connecting to Steam, so newer Workshop mods can't slip in. It also means no Steam servers, invites or achievements in that copy. Without `-nosteam`, local copies should still take priority over Workshop ones, but test that on your setup before relying on it.
+- **About `-nosteam` (keep it on).** It's what makes the frozen copy use your frozen mods. When the game starts with Steam connected, it loads your subscribed mods from the Steam Workshop folder **instead of** your frozen copies, even when the frozen copies are there. We tested this: with Steam connected, all 689 mods loaded from the Workshop and none from the frozen folder. With `-nosteam`, all 689 loaded from the frozen folder. The trade-off: no Steam servers, invites or achievements in that copy.
 - **Logs move too.** The frozen copy writes `console.txt` to the frozen folder, not your normal `Zomboid` folder.
 - **Clashes and duplicates.** The kit reads each mod's ID from its `mod.info`. If two *different* mods use the same folder name, both are kept, and the second is copied as `FolderName_WorkshopID`. The game finds mods by ID, not folder name, so this is fine. If two Workshop items contain the *same* mod (same ID), only one copy is kept, from the oldest Workshop item, which is usually the original upload. Every rename and skip is listed in `FreezeKit_log.txt`.
 - **Safe to run again.** Rerunning never overwrites newer files in the frozen folder. To reuse your existing game folder, enter the same folder and choose to use it as it is.
@@ -268,7 +268,7 @@ No. The frozen copy doesn't need updates, that's the point. Running the kit agai
 
 <br>
 
-Not with `-nosteam`. Without it, keep Steam running while you play.
+No. With `-nosteam`, the frozen copy doesn't use Steam at all, and that's the setting you want. Without `-nosteam` it connects to Steam, but then it loads your Workshop mods instead of your frozen ones.
 
 </details>
 
