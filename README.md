@@ -14,6 +14,9 @@ Steam updates Project Zomboid and every Workshop mod automatically, and there's 
 
 - [Features](#features)
 - [Safety](#safety)
+- [What's in the kit](#whats-in-the-kit)
+- [Verify your download](#verify-your-download)
+- [Antivirus and SmartScreen warnings](#antivirus-and-smartscreen-warnings)
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Step-by-step guide](#step-by-step-guide)
@@ -45,10 +48,46 @@ The kit is built to be safe to run and easy to audit.
 | 💾 **Backups** | The one game file it edits, `ProjectZomboid64.json`, is backed up first as `ProjectZomboid64.json.freezekit-backup`. |
 | ✅ **Asks first** | It shows the full plan and changes nothing until you confirm. |
 | 📝 **Logged** | Everything it does is written to `FreezeKit_log.txt` in the frozen folder. |
-| 👀 **Readable** | It's a plain-text script. Open `PZ_Freeze_Kit.cmd` in Notepad to read every line before you run it. |
+| 👀 **Readable** | It's a plain-text script. Open `PZ_Freeze_Kit.ps1` in Notepad to read every line before you run it. |
 
 > [!CAUTION]
 > Only download this kit from this repository, and only get the game build from Steam itself. Avoid any site that offers Project Zomboid game files or manifest downloads.
+
+## What's in the kit
+
+| File | What it is |
+|---|---|
+| `Run_PZ_Freeze_Kit.cmd` | A tiny launcher. Double-click this to start. It only runs `PZ_Freeze_Kit.ps1` with PowerShell. |
+| `PZ_Freeze_Kit.ps1` | The kit itself: a readable PowerShell script that does all the work. |
+
+Keep both files in the same folder.
+
+## Verify your download
+
+You can confirm your copy is exactly the one published here and hasn't been changed by anyone.
+
+1. Open PowerShell in the folder where you unzipped the kit (<kbd>Shift</kbd> + right-click in the folder, then **Open PowerShell window here**).
+2. Run:
+   ```powershell
+   Get-FileHash .\Run_PZ_Freeze_Kit.cmd, .\PZ_Freeze_Kit.ps1 -Algorithm SHA256
+   ```
+3. Compare the results with these fingerprints:
+
+   | File | SHA-256 |
+   |---|---|
+   | `Run_PZ_Freeze_Kit.cmd` | `73E26BC2098BA5E8DC299FD1E7AC01ABB4C7D55030A3F3F3D3BBD34D472B2F70` |
+   | `PZ_Freeze_Kit.ps1` | `0C594289A881594ACB4B640B7B0FD64AC73DE9C5B48282585A61407DF635BEFE` |
+
+If either one doesn't match, don't run it. Download the kit again from this page.
+
+## Antivirus and SmartScreen warnings
+
+The kit isn't digitally signed, so you may see warnings. This is expected.
+
+- **SmartScreen:** Windows may show *Windows protected your PC* for files downloaded from the internet. Click **More info**, then **Run anyway**.
+- **Antivirus:** some antivirus programs are wary of any script that asks for administrator permission and runs PowerShell, because malware does that too. A warning here is a false positive, but don't just trust that. [Verify your download](#verify-your-download) and read the script first.
+- **Why administrator?** The old build is downloaded into Steam's folder under Program Files, and Windows only lets administrators change files there.
+- **Why `-ExecutionPolicy Bypass`?** Windows blocks unsigned PowerShell scripts by default. The launcher allows this one script to run, for that one time only. It doesn't change any setting on your PC.
 
 ## Requirements
 
@@ -60,9 +99,10 @@ The kit is built to be safe to run and easy to audit.
 ## Quick start
 
 1. Download the old build with Steam's console (see [Step 1](#step-1-download-the-old-build)).
-2. Download the kit: click the green **Code** button at the top of this page, then **Download ZIP**, and unzip it. Or download [PZ_Freeze_Kit.cmd](https://github.com/Zekn0w/PZ-FREEZE-KIT/raw/main/PZ_Freeze_Kit.cmd) on its own.
-3. Close Project Zomboid, double-click the script and answer the questions.
-4. Launch with the new **Project Zomboid &lt;name&gt;** desktop shortcut.
+2. Download the kit: click the green **Code** button at the top of this page, then **Download ZIP**, and unzip it into a folder.
+3. Optional but recommended: [verify your download](#verify-your-download).
+4. Close Project Zomboid, double-click **Run_PZ_Freeze_Kit.cmd** and answer the questions.
+5. Launch with the new **Project Zomboid &lt;name&gt;** desktop shortcut.
 
 ---
 
@@ -88,8 +128,8 @@ This uses Steam's own download command, so the files come straight from Steam. I
 ### Step 2: Run the kit
 
 1. Close Project Zomboid.
-2. Double-click **PZ_Freeze_Kit.cmd** and approve the administrator prompt.
-   If Windows shows *Windows protected your PC*, click **More info**, then **Run anyway**.
+2. Double-click **Run_PZ_Freeze_Kit.cmd** and approve the administrator prompt.
+   If Windows shows *Windows protected your PC*, click **More info**, then **Run anyway** (see [Antivirus and SmartScreen warnings](#antivirus-and-smartscreen-warnings)).
 3. Answer the questions. Press <kbd>Enter</kbd> to accept the suggested answer shown in [brackets].
 
    | Question | What to choose |

@@ -1,11 +1,6 @@
-<# : batch part (PowerShell skips this block)
-@echo off
-set "SELF=%~f0"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -LiteralPath $env:SELF -Raw))"
-echo.
-pause
-exit /b
-#>
+# PZ Freeze Kit
+# https://github.com/Zekn0w/PZ-FREEZE-KIT
+# Start this with Run_PZ_Freeze_Kit.cmd (it runs this file with PowerShell).
 
 # =====================================================================
 #  PZ Freeze Kit  -  keep a Project Zomboid build and its mods exactly as they are
@@ -17,7 +12,7 @@ exit /b
 #   - The two game files it edits in the old-build folder are backed up first.
 #   - Shows the full plan and asks before it changes anything.
 #   - Writes everything it did to FreezeKit_log.txt in the frozen folder.
-#  Read README.txt first.
+#  Start it with Run_PZ_Freeze_Kit.cmd. Read README.md first.
 # =====================================================================
 
 $ErrorActionPreference = 'Stop'
@@ -25,9 +20,15 @@ $ErrorActionPreference = 'Stop'
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
     Write-Host "Asking for administrator permission (needed to edit files in the old-build folder)..."
-    Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"`"$env:SELF`"`"" -Verb RunAs
-    Write-Host "Continue in the new window that opened. You can close this one."
-    return
+    try {
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"") -Verb RunAs
+        Write-Host "Continue in the new window that opened. This one will close."
+        Start-Sleep -Seconds 3
+    } catch {
+        Write-Host "Administrator permission was not given. Nothing was changed." -ForegroundColor Yellow
+        Read-Host "Press Enter to close" | Out-Null
+    }
+    exit
 }
 
 $script:LogLines = New-Object System.Collections.Generic.List[string]
@@ -71,7 +72,7 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) {
         Write-Host "The old build was not found in the usual place:"
         Write-Host "  $depot"
-        Write-Host "If you have not downloaded it yet, see README.txt step 1."
+        Write-Host "If you have not downloaded it yet, see README.md, Step 1."
         $depot = Ask "Paste the folder that contains ProjectZomboid64.exe for the old build" ''
         if (-not $depot -or -not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) { throw "ProjectZomboid64.exe not found in that folder." }
     }
@@ -211,7 +212,7 @@ try {
     Write-Host ""
     Write-Host "All done." -ForegroundColor Cyan
     Write-Host "Launch with the 'Project Zomboid $label' shortcut. The main menu should show the old build number."
-    Write-Host "To add it to your Steam library, see README.txt step 4. Launch options to paste:"
+    Write-Host "To add it to your Steam library, see README.md, Step 4. Launch options to paste:"
     Write-Host "  $launchArgs" -ForegroundColor White
     Write-Host "The first launch may turn off any mod it couldn't find. Re-check your mod list once."
 }
@@ -226,4 +227,7 @@ finally {
         [IO.File]::AppendAllLines($lp, [string[]]$script:LogLines)
         Write-Host "Log saved: $lp"
     }
+    Write-Host ""
+    Read-Host "Press Enter to close" | Out-Null
 }
+
