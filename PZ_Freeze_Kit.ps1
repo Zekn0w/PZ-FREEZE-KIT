@@ -9,9 +9,11 @@
 #   - Never connects to the internet itself. The optional download helper
 #     only opens the SteamDB page in your browser and Steam's console, and
 #     you paste the download command into Steam yourself.
+#   - Doesn't need administrator rights.
 #   - Never deletes or moves your files. It only copies.
 #   - Your normal Zomboid folder and your Steam install are never changed.
-#   - The game file it edits (ProjectZomboid64.json) is backed up first.
+#   - It copies the old build into a game folder you choose and only edits
+#     files in that copy. ProjectZomboid64.json is backed up there first.
 #   - Shows the full plan and asks before it changes anything.
 #   - Writes everything it did to FreezeKit_log.txt in the frozen folder,
 #     and a 'How to launch' text file to your desktop.
@@ -19,20 +21,6 @@
 # =====================================================================
 
 $ErrorActionPreference = 'Stop'
-
-$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if (-not $isAdmin) {
-    Write-Host "Asking for administrator permission (needed to edit files in the old-build folder)..."
-    try {
-        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"") -Verb RunAs
-        Write-Host "Continue in the new window that opened. This one will close."
-        Start-Sleep -Seconds 3
-    } catch {
-        Write-Host "Administrator permission was not given. Nothing was changed." -ForegroundColor Yellow
-        Read-Host "Press Enter to close" | Out-Null
-    }
-    exit
-}
 
 $script:LogLines = New-Object System.Collections.Generic.List[string]
 function Log($m)  { $script:LogLines.Add("$(Get-Date -Format 'HH:mm:ss')  $m") }
@@ -71,10 +59,10 @@ try {
     try { $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction Stop).SteamPath -replace '/', '\' } catch {}
     if (-not $steam -or -not (Test-Path -LiteralPath $steam)) { $steam = 'C:\Program Files (x86)\Steam' }
 
-    $depot = Join-Path $steam 'steamapps\content\app_108600\depot_108604'
-    if (-not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) {
+    $src = Join-Path $steam 'steamapps\content\app_108600\depot_108604'
+    if (-not (Test-Path -LiteralPath (Join-Path $src 'ProjectZomboid64.exe'))) {
         Write-Host "The old build was not found in the usual place:"
-        Write-Host "  $depot"
+        Write-Host "  $src"
         Write-Host ""
         if (YesNo "Do you want help downloading the old build from Steam now?" 'y') {
             Write-Host ""
@@ -98,30 +86,60 @@ try {
             Write-Host "Wait until Steam says 'Depot download complete'. It can take 10 minutes or more."
             Read-Host "When it's complete, press Enter here to continue" | Out-Null
         }
-        if (-not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) {
+        if (-not (Test-Path -LiteralPath (Join-Path $src 'ProjectZomboid64.exe'))) {
             Write-Host "Still not found in the usual place. If Steam saved it somewhere else, paste that folder."
-            $depot = Ask "Paste the folder that contains ProjectZomboid64.exe for the old build" ''
-            if (-not $depot -or -not (Test-Path -LiteralPath (Join-Path $depot 'ProjectZomboid64.exe'))) { throw "ProjectZomboid64.exe not found in that folder." }
+            $src = Ask "Paste the folder that contains ProjectZomboid64.exe for the old build" ''
+            if (-not $src -or -not (Test-Path -LiteralPath (Join-Path $src 'ProjectZomboid64.exe'))) { throw "ProjectZomboid64.exe not found in that folder." }
         }
-        Done "Old build found: $depot"
+        Done "Old build found: $src"
     }
     $normalInstall = Join-Path $steam 'steamapps\common\ProjectZomboid'
-    if ((Resolve-Path -LiteralPath $depot).Path.TrimEnd('\') -ieq $normalInstall.TrimEnd('\')) {
+    if ((Resolve-Path -LiteralPath $src).Path.TrimEnd('\') -ieq $normalInstall.TrimEnd('\')) {
         throw "That is your normal Steam install, which Steam keeps updating. Point this at the downloaded old build instead."
     }
 
     $userSrc  = Join-Path $env:USERPROFILE 'Zomboid'
     $wsSrc    = Join-Path $steam 'steamapps\workshop\content\108600'
     $zbLibs   = Join-Path $wsSrc '3619862853\mods\ZombieBuddy\libs'
-    $jsonPath = Join-Path $depot 'ProjectZomboid64.json'
     if (-not (Test-Path -LiteralPath $userSrc)) { throw "Your Zomboid user folder was not found: $userSrc" }
-    if (-not (Test-Path -LiteralPath $jsonPath)) { throw "ProjectZomboid64.json not found in $depot" }
+    if (-not (Test-Path -LiteralPath (Join-Path $src 'ProjectZomboid64.json'))) { throw "ProjectZomboid64.json not found in $src" }
 
     # ---- Questions ----
     $label = Ask "Name for this frozen copy (letters, numbers, dots)" '42.22.2'
     $label = ($label -replace '[^A-Za-z0-9._-]', '')
     if (-not $label) { $label = 'frozen' }
     $frozen = Join-Path $env:USERPROFILE "Zomboid_$label"
+
+    # ---- Where the frozen game files go ----
+    Write-Host ""
+    Write-Host "The old build gets copied into its own game folder, which the kit creates for you."
+    Write-Host "Press Enter to use the suggested folder, or type a different one."
+    $suggestDir = Join-Path $env:USERPROFILE "Games\PZ_$label"
+    $srcFull = (Resolve-Path -LiteralPath $src).Path.TrimEnd('\')
+    $blocked = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $steam) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') }
+    $synced  = @($env:OneDrive, $env:OneDriveConsumer, $env:OneDriveCommercial) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') }
+    $gameDir = $null; $copyBuild = $true
+    while (-not $gameDir) {
+        $cand = Ask "Game folder" $suggestDir
+        try { $cand = [IO.Path]::GetFullPath($cand).TrimEnd('\') } catch { Write-Host "  That isn't a valid folder path." -ForegroundColor Yellow; continue }
+        if ($cand -ieq $srcFull) { $gameDir = $cand; $copyBuild = $false; continue }
+        if ($blocked | Where-Object { $cand -ieq $_ -or $cand.StartsWith($_ + '\', [StringComparison]::OrdinalIgnoreCase) }) {
+            Write-Host "  Pick a folder outside Program Files and Steam's folder." -ForegroundColor Yellow; continue
+        }
+        if (($synced | Where-Object { $cand -ieq $_ -or $cand.StartsWith($_ + '\', [StringComparison]::OrdinalIgnoreCase) }) -or $cand -match '\\OneDrive( - [^\\]+)?(\\|$)') {
+            Write-Host "  That folder is inside OneDrive, which would upload gigabytes of game files. Pick another." -ForegroundColor Yellow; continue
+        }
+        if (Test-Path -LiteralPath $cand) {
+            if (Test-Path -LiteralPath (Join-Path $cand 'ProjectZomboid64.exe')) {
+                if (YesNo "That folder already has a game build. Use it as it is, without copying?" 'y') { $gameDir = $cand; $copyBuild = $false }
+                continue
+            }
+            if (Get-ChildItem -LiteralPath $cand -Force | Select-Object -First 1) {
+                Write-Host "  That folder isn't empty. Pick a new or empty folder." -ForegroundColor Yellow; continue
+            }
+        }
+        $gameDir = $cand
+    }
 
     $ramGB = [math]::Floor((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
     $suggest = [math]::Max(4, [math]::Min(16, [math]::Floor($ramGB / 2)))
@@ -151,28 +169,50 @@ try {
     Write-Host "Measuring size (this can take a minute)..."
     $need = Get-FolderSize $userSrc
     if ($copyMods) { $need += Get-FolderSize $wsSrc }
-    $drv = (Get-Item -LiteralPath $env:USERPROFILE).PSDrive
-    $free = (Get-PSDrive $drv.Name).Free
-    if ($need -gt ($free - 2GB)) { throw ("Not enough free space on {0}: needs about {1} GB, {2} GB free." -f $drv.Name, [math]::Round($need/1GB,1), [math]::Round($free/1GB,1)) }
+    $buildSize = 0
+    if ($copyBuild) { $buildSize = Get-FolderSize $src }
+    $drv = (Get-Item -LiteralPath $env:USERPROFILE).PSDrive.Name
+    $gameDrv = ([IO.Path]::GetPathRoot($gameDir)).Substring(0,1)
+    $needByDrive = @{}
+    $needByDrive[$drv] = $need
+    if ($needByDrive.ContainsKey($gameDrv)) { $needByDrive[$gameDrv] += $buildSize } else { $needByDrive[$gameDrv] = $buildSize }
+    foreach ($d in @($needByDrive.Keys)) {
+        $pd = Get-PSDrive -Name $d -ErrorAction SilentlyContinue
+        if (-not $pd) { throw "Drive ${d}: was not found." }
+        if ($needByDrive[$d] -gt ($pd.Free - 2GB)) { throw ("Not enough free space on {0}: needs about {1} GB, {2} GB free." -f $d, [math]::Round($needByDrive[$d]/1GB,1), [math]::Round($pd.Free/1GB,1)) }
+    }
+    $need += $buildSize
+    $free = (Get-PSDrive $drv).Free
 
     # ---- Plan ----
     $launchArgs = "-cachedir=`"$frozen`""
     if ($noSteam) { $launchArgs += ' -nosteam' }
     Write-Host ""
     Write-Host "Here is the plan:" -ForegroundColor Cyan
-    Write-Host "  Old build folder:   $depot"
+    if ($copyBuild) { Write-Host "  Game folder:        $gameDir  (created, old build copied in from $src)" }
+    else            { Write-Host "  Game folder:        $gameDir  (already has the old build, used as it is)" }
     Write-Host "  Frozen user folder: $frozen  (copy of your Zomboid folder: settings, mod lists, saves)"
     if ($copyMods) { Write-Host "  Workshop mods:      copied into $frozen\mods" }
     if ($useZB)    { Write-Host "  ZombieBuddy:        zbNative.dll + ZombieBuddy.jar copied, launch setting added" }
     Write-Host "  Memory:             $memGB GB (-Xmx$($memGB * 1024)m)"
     Write-Host "  Also:               steam_appid.txt, desktop shortcuts 'Project Zomboid $label' and '(debug)', and a 'How to launch' text file"
     Write-Host "  Launch options:     $launchArgs"
-    Write-Host ("  Space needed:       about {0} GB ({1} GB free)" -f [math]::Round($need/1GB,1), [math]::Round($free/1GB,1))
+    Write-Host ("  Space needed:       about {0} GB in total" -f [math]::Round($need/1GB,1))
     Write-Host "  Nothing is deleted. Your normal Zomboid folder and Steam install are not touched."
     Write-Host ""
     if (-not (YesNo "Go ahead?" 'n')) { Write-Host "Cancelled. Nothing was changed."; return }
     Write-Host ""
-    Log "Depot: $depot"; Log "Frozen: $frozen"; Log "Args: $launchArgs"
+    Log "Source build: $src"; Log "Game folder: $gameDir"; Log "Frozen: $frozen"; Log "Args: $launchArgs"
+
+    # ---- 0. Game folder ----
+    if ($copyBuild) {
+        Write-Host "Copying the old build into $gameDir ..."
+        New-Item -ItemType Directory -Force -Path $gameDir | Out-Null
+        Copy-Tree $src $gameDir @()
+        Done "Old build copied to $gameDir"
+    }
+    $depot = $gameDir
+    $jsonPath = Join-Path $depot 'ProjectZomboid64.json'
 
     # ---- 1. Game settings file (backup first) ----
     $bak = "$jsonPath.freezekit-backup"
@@ -291,6 +331,12 @@ try {
     Write-Host "To add it to your Steam library, see README.md, Step 4. Launch options to paste:"
     Write-Host "  $launchArgs" -ForegroundColor White
     Write-Host "The first launch may turn off any mod it couldn't find. Re-check your mod list once."
+    if ($copyBuild) {
+        Write-Host ""
+        Write-Host "The original download is no longer needed:" -ForegroundColor Cyan
+        Write-Host "  $src"
+        Write-Host ("You can delete that folder yourself to free about {0} GB. The kit won't delete it for you." -f [math]::Round($buildSize/1GB,1))
+    }
 }
 catch {
     Write-Host ""

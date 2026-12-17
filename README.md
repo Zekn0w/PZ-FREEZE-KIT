@@ -41,6 +41,7 @@ No modding experience needed. The kit asks simple questions and shows you everyt
 ## Features
 
 - **One script, one run.** Answer a few questions, review the plan, and it does the rest.
+- **Its own game folder.** The old build is copied into a folder you choose (the kit creates it), outside Steam and Program Files, so the kit never needs administrator rights.
 - **Separate user folder.** Your settings, keybinds, mod options, mod lists and saves are copied into their own folder (for example `Zomboid_42.22.2`), so the two copies never mix.
 - **Mods frozen as local copies.** Every Workshop mod is copied into the frozen folder, so Workshop updates can't change it.
 - **ZombieBuddy support.** Optionally sets up [ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) in the old build, for Java mods such as Project Viewpoint.
@@ -54,6 +55,7 @@ The kit is built to be safe to run and easy to audit.
 
 | | |
 |---|---|
+| 🛡️ **No admin rights** | The kit runs as your normal Windows user. It never asks for administrator permission. |
 | 🌐 **No internet** | The script never connects to the internet itself. The optional download helper only opens the SteamDB page in your browser and Steam's console. You paste the download command into Steam yourself, so the game files come straight from Steam. |
 | 🗑️ **No deleting** | It never deletes or moves files. It only copies. |
 | 🔒 **Your normal setup is untouched** | Your normal `Zomboid` folder and your Steam install are never changed. |
@@ -88,7 +90,7 @@ You can confirm your copy is exactly the one published here and hasn't been chan
    | File | SHA-256 |
    |---|---|
    | `Run_PZ_Freeze_Kit.cmd` | `73E26BC2098BA5E8DC299FD1E7AC01ABB4C7D55030A3F3F3D3BBD34D472B2F70` |
-   | `PZ_Freeze_Kit.ps1` | `924614FAC3A2FDBAF3F87637C60EF66F0E7FC197F9E1D4D5065BEA9C1E4D0CE7` |
+   | `PZ_Freeze_Kit.ps1` | `787EBB84A808BCAA5E588CD2905AF46AD47D720105764F02BF764FAD80047CF2` |
 
 If either one doesn't match, don't run it. Download the kit again from this page.
 
@@ -97,8 +99,8 @@ If either one doesn't match, don't run it. Download the kit again from this page
 The kit isn't digitally signed, so you may see warnings. This is expected.
 
 - **SmartScreen:** Windows may show *Windows protected your PC* for files downloaded from the internet. Click **More info**, then **Run anyway**.
-- **Antivirus:** some antivirus programs are wary of any script that asks for administrator permission and runs PowerShell, because malware does that too. A warning here is a false positive, but don't just trust that. [Verify your download](#verify-your-download) and read the script first.
-- **Why administrator?** The old build is downloaded into Steam's folder under Program Files, and Windows only lets administrators change files there.
+- **Antivirus:** some antivirus programs are wary of any script that runs PowerShell, because malware does that too. A warning here is a false positive, but don't just trust that. [Verify your download](#verify-your-download) and read the script first.
+- **No administrator prompt:** the kit never asks for admin rights. If you ever see one while running it, stop and check you downloaded it from this page.
 - **Why `-ExecutionPolicy Bypass`?** Windows blocks unsigned PowerShell scripts by default. The launcher allows this one script to run, for that one time only. It doesn't change any setting on your PC.
 
 ## Requirements
@@ -112,7 +114,7 @@ The kit isn't digitally signed, so you may see warnings. This is expected.
 
   Check it works in your normal game first: the main menu should show *ZombieBuddy vX.Y.Z loaded* in the top-left corner. The kit then copies ZombieBuddy's two files (`zbNative.dll` and `ZombieBuddy.jar`) from the Workshop into the old build and adds its launch setting, the same steps as the guide's manual Windows install. The kit doesn't replace ZombieBuddy's own installer.
 - Enough free disk space for a copy of your `Zomboid` folder and your Workshop mods. The kit checks this before it starts.
-- Administrator permission (it edits files in the old build's folder under Program Files)
+- A few GB of free space for the game folder, plus space for your mods. The kit checks before it starts.
 
 > [!IMPORTANT]
 > **Freeze before your mods update.** The kit freezes your mods exactly as they are in your Workshop folder when you run it. If Steam has already updated a mod for a newer build, that newer version is what gets frozen. The best time to run the kit is as soon as a game update lands and before mod authors push their updates. If a mod has already updated, check its Workshop page or Discord for an older version.
@@ -164,7 +166,7 @@ Not sure? The build number shows in a corner of the main menu once the game is r
 > **Every download goes into that same folder, whatever version you pick.** The kit looks for the old build there, but it can't tell which version is inside. It doesn't check the manifest ID, because the game files don't record a version number the kit can read.
 >
 > - **Switching versions?** Delete or rename the `depot_108604` folder **before** downloading a different manifest. Otherwise the old and new files mix, and the game may crash or behave strangely.
-> - **Keeping more than one old build?** Rename the folder after each download (for example `depot_108604_42.22.2`), then when you run the kit, say no to the download helper and paste that folder when it asks.
+> - **Keeping more than one old build?** The kit copies each build into its own game folder. Run the kit once per version, with a different name each time, and delete the `depot_108604` folder before downloading the next version.
 > - **Always check the build number** on the main menu after the first launch, to confirm you got the version you meant to.
 
 ### Step 2: Run the kit
@@ -173,19 +175,21 @@ Not sure? The build number shows in a corner of the main menu once the game is r
 > The kit only copies your files and never deletes them. Still, back up your saves before trying anything new with your game. Copy the `Saves` folder inside `C:\Users\<you>\Zomboid` somewhere safe.
 
 1. Close Project Zomboid.
-2. Double-click **Run_PZ_Freeze_Kit.cmd** and approve the administrator prompt.
+2. Double-click **Run_PZ_Freeze_Kit.cmd**. No administrator prompt is needed.
    If Windows shows *Windows protected your PC*, click **More info**, then **Run anyway** (see [Antivirus and SmartScreen warnings](#antivirus-and-smartscreen-warnings)).
 3. Answer the questions. Press <kbd>Enter</kbd> to accept the suggested answer shown in [brackets].
 
    | Question | What to choose |
    |---|---|
    | **Name** | A label for this copy, such as `42.22.2`. Your frozen folder becomes `Zomboid_42.22.2`. |
+   | **Game folder** | Where the old build gets copied. The kit suggests `C:\Users\<you>\Games\PZ_<name>` and creates it for you. Press <kbd>Enter</kbd> to accept, or type another folder. It won't use OneDrive, Program Files, Steam's folder or a folder that already has files in it. |
    | **Memory** | How much RAM the game may use. The suggestion is half your RAM, up to 16 GB. |
    | **ZombieBuddy** | Yes, if you use Java mods such as Project Viewpoint. |
    | **Copy mods** | Yes. This is what protects your mods from Workshop updates. |
    | **Start without Steam** | Yes, to be safe. See [Good to know](#good-to-know). |
 
-4. Review the plan and type `y` to continue. Copying mods can take a while.
+4. Review the plan and type `y` to continue. Copying the game and your mods can take a while.
+5. At the end, the kit tells you the original download in Steam's folder isn't needed anymore. You can delete it yourself to free up space. The kit never deletes it for you.
 
 ### Step 3: First launch
 
@@ -200,13 +204,13 @@ When the kit finishes, it also puts a text file on your desktop called **How to 
 ### Step 4 (optional): Add it to your Steam library
 
 1. In Steam, open **Games** → **Add a Non-Steam Game to My Library** → **Browse**.
-2. Select `ProjectZomboid64.exe` in the old build's folder.
+2. Select `ProjectZomboid64.exe` in your game folder (for example `C:\Users\<you>\Games\PZ_42.22.2`).
 3. Right-click the new entry and open **Properties**.
    - **Launch Options:** paste the line the kit printed at the end, for example:
      ```
      -cachedir="C:\Users\YOU\Zomboid_42.22.2" -nosteam
      ```
-   - **Start In:** the old build's folder.
+   - **Start In:** your game folder.
 
 ---
 
@@ -216,7 +220,8 @@ When the kit finishes, it also puts a text file on your desktop called **How to 
 - **About `-nosteam`.** The frozen copy runs without connecting to Steam, so newer Workshop mods can't slip in. It also means no Steam servers, invites or achievements in that copy. Without `-nosteam`, local copies should still take priority over Workshop ones, but test that on your setup before relying on it.
 - **Logs move too.** The frozen copy writes `console.txt` to the frozen folder, not your normal `Zomboid` folder.
 - **Renamed folders.** If two Workshop items use the same mod folder name, the second is copied as `FolderName_WorkshopID`. The game finds mods by their ID, not their folder name, so this is fine. Details are in `FreezeKit_log.txt`.
-- **Safe to run again.** Rerunning never overwrites newer files in the frozen folder.
+- **Safe to run again.** Rerunning never overwrites newer files in the frozen folder. To reuse your existing game folder, enter the same folder and choose to use it as it is.
+- **Don't move the game folder by hand.** The shortcuts point to it. If you want it somewhere else, run the kit again and pick the new folder.
 - **Mods belong to their authors.** The frozen mods are copies of other people's work, for your own use only. Never zip up or share your frozen mods folder or your `Zomboid_<name>` folder. To play with friends, they should use the Workshop or run the kit themselves.
 - **Old builds aren't supported.** The Indie Stone and mod authors only support current versions. Don't report bugs to them from a frozen build. Check first whether the problem also happens on the current build.
 
@@ -297,7 +302,7 @@ Not as far as we know. The old build is downloaded through Steam's own console, 
 
 <br>
 
-Look for a file named `hs_err_pid*.log` in the old build's folder. If it mentions running out of memory, run the kit again and choose more memory, or edit the `-Xmx` value in `ProjectZomboid64.json`.
+Look for a file named `hs_err_pid*.log` in your game folder. If it mentions running out of memory, run the kit again and choose more memory, or edit the `-Xmx` value in `ProjectZomboid64.json`.
 
 </details>
 
@@ -338,7 +343,7 @@ If the message says `HTTP 429` instead, Steam is only rate-limiting the check. W
 
 1. Delete the two desktop shortcuts and the *How to launch* text file on your desktop.
 2. Delete the `Zomboid_<name>` folder in your user folder. Back up any saves you want to keep first.
-3. Delete the old build's folder: `Steam\steamapps\content\app_108600\depot_108604`.
+3. Delete your game folder (for example `C:\Users\<you>\Games\PZ_42.22.2`), and the original download in `Steam\steamapps\content\app_108600\depot_108604` if it's still there.
 
 Your normal `Zomboid` folder and Steam install were never changed, so there's nothing else to undo.
 
