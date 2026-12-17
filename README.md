@@ -60,7 +60,7 @@ The kit is built to be safe to run and easy to audit.
 ## Quick start
 
 1. Download the old build with Steam's console (see [Step 1](#step-1-download-the-old-build)).
-2. Download **PZ_Freeze_Kit.cmd** from the [latest release](../../releases/latest).
+2. Download the kit: click the green **Code** button at the top of this page, then **Download ZIP**, and unzip it. Or download [PZ_Freeze_Kit.cmd](https://github.com/Zekn0w/PZ-FREEZE-KIT/raw/main/PZ_Freeze_Kit.cmd) on its own.
 3. Close Project Zomboid, double-click the script and answer the questions.
 4. Launch with the new **Project Zomboid &lt;name&gt;** desktop shortcut.
 
