@@ -76,7 +76,7 @@ You can confirm your copy is exactly the one published here and hasn't been chan
    | File | SHA-256 |
    |---|---|
    | `Run_PZ_Freeze_Kit.cmd` | `73E26BC2098BA5E8DC299FD1E7AC01ABB4C7D55030A3F3F3D3BBD34D472B2F70` |
-   | `PZ_Freeze_Kit.ps1` | `5C6A9197617A23DDDAC79551103A7D809B7A424ABE3E54C5176A973295B5FE67` |
+   | `PZ_Freeze_Kit.ps1` | `AD21C2DBD4A669C7C81BBD73DCCD32F3370DFC20F52E2AD1C169CFC037494D8B` |
 
 If either one doesn't match, don't run it. Download the kit again from this page.
 
@@ -94,7 +94,11 @@ The kit isn't digitally signed, so you may see warnings. This is expected.
 - Windows 10 or 11
 - Project Zomboid on Steam
 - **Every mod you want to keep, subscribed on the Steam Workshop and fully downloaded.** The kit copies mods from your Workshop folder, so anything you haven't subscribed to won't be frozen.
-- **[ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) subscribed on the Workshop**, if you use Java mods such as Project Viewpoint. The kit copies its files from there.
+- **ZombieBuddy installed the official way first**, if you use Java mods such as Project Viewpoint. That means both:
+  1. **Subscribed** to [ZombieBuddy on the Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853), and
+  2. **Installed** in your normal game by following [ZombieBuddy's own installation guide](https://github.com/zed-0xff/ZombieBuddy/blob/master/doc/Installation.md) on GitHub, using the installer from its GitHub releases page.
+
+  Check it works in your normal game first: the main menu should show *ZombieBuddy vX.Y.Z loaded* in the top-left corner. The kit then copies ZombieBuddy's two files (`zbNative.dll` and `ZombieBuddy.jar`) from the Workshop into the old build and adds its launch setting, the same steps as the guide's manual Windows install. The kit doesn't replace ZombieBuddy's own installer.
 - Enough free disk space for a copy of your `Zomboid` folder and your Workshop mods. The kit checks this before it starts.
 - Administrator permission (it edits files in the old build's folder under Program Files)
 
@@ -167,7 +171,7 @@ Not sure? The build number shows in a corner of the main menu once the game is r
    Don't double-click the exe directly. The shortcut is what points the game at the frozen folder.
 2. Check the build number on the main menu.
 3. Open the **Mods** menu once. If the game switched off any mod, switch it back on, in your save's mod list too.
-4. If ZombieBuddy asks you to approve Java mods, hold <kbd>Shift</kbd> while launching and approve them.
+4. If you use ZombieBuddy, check the top-left corner of the main menu for *ZombieBuddy vX.Y.Z loaded*. It may ask you to approve your Java mods again, because they now load from a new folder. Approve only mods you trust. Holding <kbd>Shift</kbd> while launching also opens its approval menu.
 
 ### Step 4 (optional): Add it to your Steam library
 

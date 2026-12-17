@@ -132,6 +132,12 @@ try {
     $hasZB = Test-Path -LiteralPath (Join-Path $zbLibs 'ZombieBuddy.jar')
     $useZB = $false
     if ($hasZB) { $useZB = YesNo "ZombieBuddy found. Set it up in the old build (needed for Java mods like Viewpoint)?" 'y' }
+    else {
+        Write-Host "ZombieBuddy was not found in your Workshop folder, so it will be skipped." -ForegroundColor Yellow
+        Write-Host "If you use Java mods like Viewpoint, subscribe to ZombieBuddy on the Workshop and install it" -ForegroundColor Yellow
+        Write-Host "by following its own guide on GitHub first (see README.md, Requirements), then run this kit again." -ForegroundColor Yellow
+        if (-not (YesNo "Continue without ZombieBuddy?" 'n')) { Write-Host "Stopped. Nothing was changed."; return }
+    }
 
     Write-Host ""
     Write-Host "Note: mods are frozen exactly as they are in your Workshop folder right now." -ForegroundColor Yellow
