@@ -152,7 +152,7 @@ Not sure? The build number shows in a corner of the main menu once the game is r
 > **Every download goes into that same folder, whatever version you pick.** The kit looks for the old build there, but it can't tell which version is inside. It doesn't check the manifest ID, because the game files don't record a version number the kit can read.
 >
 > - **Switching versions?** Delete or rename the `depot_108604` folder **before** downloading a different manifest. Otherwise the old and new files mix, and the game may crash or behave strangely.
-> - **Keeping more than one old build?** Rename the folder after each download (for example `depot_108604_42.22.2`), and paste that folder when the kit asks for it.
+> - **Keeping more than one old build?** Rename the folder after each download (for example `depot_108604_42.22.2`), then when you run the kit, say no to the download helper and paste that folder when it asks.
 > - **Always check the build number** on the main menu after the first launch, to confirm you got the version you meant to.
 
 ### Step 2: Run the kit
