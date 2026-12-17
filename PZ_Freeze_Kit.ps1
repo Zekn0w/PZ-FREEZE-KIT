@@ -13,7 +13,8 @@
 #   - Your normal Zomboid folder and your Steam install are never changed.
 #   - The game file it edits (ProjectZomboid64.json) is backed up first.
 #   - Shows the full plan and asks before it changes anything.
-#   - Writes everything it did to FreezeKit_log.txt in the frozen folder.
+#   - Writes everything it did to FreezeKit_log.txt in the frozen folder,
+#     and a 'How to launch' text file to your desktop.
 #  Start it with Run_PZ_Freeze_Kit.cmd. Read README.md first.
 # =====================================================================
 
@@ -164,7 +165,7 @@ try {
     if ($copyMods) { Write-Host "  Workshop mods:      copied into $frozen\mods" }
     if ($useZB)    { Write-Host "  ZombieBuddy:        zbNative.dll + ZombieBuddy.jar copied, launch setting added" }
     Write-Host "  Memory:             $memGB GB (-Xmx$($memGB * 1024)m)"
-    Write-Host "  Also:               steam_appid.txt, desktop shortcuts 'Project Zomboid $label' and '(debug)'"
+    Write-Host "  Also:               steam_appid.txt, desktop shortcuts 'Project Zomboid $label' and '(debug)', and a 'How to launch' text file"
     Write-Host "  Launch options:     $launchArgs"
     Write-Host ("  Space needed:       about {0} GB ({1} GB free)" -f [math]::Round($need/1GB,1), [math]::Round($free/1GB,1))
     Write-Host "  Nothing is deleted. Your normal Zomboid folder and Steam install are not touched."
@@ -245,6 +246,44 @@ try {
         $lnk.Save()
         Done "Desktop shortcut: $($s.Name)"
     }
+
+    # ---- 7. "How to launch" guide on the desktop ----
+    $guide = @(
+        "PROJECT ZOMBOID $label - HOW TO LAUNCH",
+        "Made by PZ Freeze Kit on $(Get-Date -Format 'yyyy-MM-dd HH:mm')",
+        "",
+        "TO PLAY",
+        "  Double-click the 'Project Zomboid $label' shortcut on your desktop.",
+        "  Use 'Project Zomboid $label (debug)' only if you want debug mode.",
+        "  Don't start it from ProjectZomboid64.exe directly. Only the shortcuts use your frozen folder.",
+        "  Your normal game still starts from Steam like always.",
+        "",
+        "FIRST LAUNCH",
+        "  - Check the build number in a corner of the main menu.",
+        "  - Open the Mods menu once and turn back on any mod that got switched off (in your save's mod list too).",
+        "  - If you use ZombieBuddy, approve only Java mods you trust.",
+        "",
+        "YOUR FOLDERS",
+        "  Frozen settings, saves and mods:  $frozen",
+        "  Old game build:                   $depot",
+        "  Logs (console.txt):               $frozen",
+        "",
+        "TO ADD IT TO YOUR STEAM LIBRARY",
+        "  Steam > Games > Add a Non-Steam Game > Browse > $exe",
+        "  Then Properties > Launch Options, paste:",
+        "    $launchArgs",
+        "  And set Start In to:",
+        "    $depot",
+        "",
+        "TO UNDO",
+        "  Delete the two desktop shortcuts, the folder $frozen (back up saves first),",
+        "  and the folder $depot. Your normal game was never changed.",
+        "",
+        "Help and full guide: https://github.com/Zekn0w/PZ-FREEZE-KIT"
+    )
+    $guidePath = Join-Path $desktop "How to launch Project Zomboid $label.txt"
+    [IO.File]::WriteAllLines($guidePath, [string[]]$guide)
+    Done "Desktop guide: How to launch Project Zomboid $label.txt"
 
     Write-Host ""
     Write-Host "All done." -ForegroundColor Cyan

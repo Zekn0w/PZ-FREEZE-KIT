@@ -7,6 +7,15 @@ Steam updates Project Zomboid and every Workshop mod automatically, and there's 
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6)
 ![Game](https://img.shields.io/badge/Project%20Zomboid-Build%2042-8B0000)
 ![Status](https://img.shields.io/badge/status-early%20release-orange)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+### In plain English
+
+- **What it does:** makes a second copy of Project Zomboid that stays on the version you choose, with your mods and settings locked in place.
+- **How long it takes:** about 10 minutes to download the old version from Steam, then a few minutes to an hour for the kit, depending on how many mods you have.
+- **What you end up with:** a desktop shortcut that opens the frozen copy. Your normal game, saves and settings keep working exactly as before.
+
+No modding experience needed. The kit asks simple questions and shows you everything it will do before it does it.
 
 ---
 
@@ -21,8 +30,11 @@ Steam updates Project Zomboid and every Workshop mod automatically, and there's 
 - [Quick start](#quick-start)
 - [Step-by-step guide](#step-by-step-guide)
 - [Good to know](#good-to-know)
+- [FAQ](#faq)
+- [Glossary](#glossary)
 - [Troubleshooting](#troubleshooting)
 - [Uninstall](#uninstall)
+- [Disclaimer and license](#disclaimer-and-license)
 
 ---
 
@@ -76,7 +88,7 @@ You can confirm your copy is exactly the one published here and hasn't been chan
    | File | SHA-256 |
    |---|---|
    | `Run_PZ_Freeze_Kit.cmd` | `73E26BC2098BA5E8DC299FD1E7AC01ABB4C7D55030A3F3F3D3BBD34D472B2F70` |
-   | `PZ_Freeze_Kit.ps1` | `AD21C2DBD4A669C7C81BBD73DCCD32F3370DFC20F52E2AD1C169CFC037494D8B` |
+   | `PZ_Freeze_Kit.ps1` | `924614FAC3A2FDBAF3F87637C60EF66F0E7FC197F9E1D4D5065BEA9C1E4D0CE7` |
 
 If either one doesn't match, don't run it. Download the kit again from this page.
 
@@ -157,6 +169,9 @@ Not sure? The build number shows in a corner of the main menu once the game is r
 
 ### Step 2: Run the kit
 
+> [!NOTE]
+> The kit only copies your files and never deletes them. Still, back up your saves before trying anything new with your game. Copy the `Saves` folder inside `C:\Users\<you>\Zomboid` somewhere safe.
+
 1. Close Project Zomboid.
 2. Double-click **Run_PZ_Freeze_Kit.cmd** and approve the administrator prompt.
    If Windows shows *Windows protected your PC*, click **More info**, then **Run anyway** (see [Antivirus and SmartScreen warnings](#antivirus-and-smartscreen-warnings)).
@@ -173,6 +188,8 @@ Not sure? The build number shows in a corner of the main menu once the game is r
 4. Review the plan and type `y` to continue. Copying mods can take a while.
 
 ### Step 3: First launch
+
+When the kit finishes, it also puts a text file on your desktop called **How to launch Project Zomboid &lt;name&gt;.txt**. It lists your shortcuts, folders and launch options, so you don't have to remember any of this.
 
 1. Launch with the **Project Zomboid &lt;name&gt;** desktop shortcut.
    Don't double-click the exe directly. The shortcut is what points the game at the frozen folder.
@@ -200,6 +217,78 @@ Not sure? The build number shows in a corner of the main menu once the game is r
 - **Logs move too.** The frozen copy writes `console.txt` to the frozen folder, not your normal `Zomboid` folder.
 - **Renamed folders.** If two Workshop items use the same mod folder name, the second is copied as `FolderName_WorkshopID`. The game finds mods by their ID, not their folder name, so this is fine. Details are in `FreezeKit_log.txt`.
 - **Safe to run again.** Rerunning never overwrites newer files in the frozen folder.
+- **Mods belong to their authors.** The frozen mods are copies of other people's work, for your own use only. Never zip up or share your frozen mods folder or your `Zomboid_<name>` folder. To play with friends, they should use the Workshop or run the kit themselves.
+- **Old builds aren't supported.** The Indie Stone and mod authors only support current versions. Don't report bugs to them from a frozen build. Check first whether the problem also happens on the current build.
+
+## FAQ
+
+<details>
+<summary><b>Will this delete or change my saves?</b></summary>
+
+<br>
+
+No. The kit copies your saves into the frozen folder and never touches the originals. After that, each copy keeps its own saves, so progress in one doesn't show up in the other.
+
+</details>
+
+<details>
+<summary><b>Can I go back to normal?</b></summary>
+
+<br>
+
+Yes. Your normal game was never changed. Launch Project Zomboid from Steam like always. To remove the frozen copy completely, see [Uninstall](#uninstall).
+
+</details>
+
+<details>
+<summary><b>Can I play multiplayer with friends?</b></summary>
+
+<br>
+
+Not with `-nosteam` turned on, because the frozen copy can't connect to Steam servers. Everyone would need the same frozen build and the same mod versions anyway. For multiplayer, use your normal Steam copy.
+
+</details>
+
+<details>
+<summary><b>A mod I care about updated. Do I run the kit again?</b></summary>
+
+<br>
+
+No. The frozen copy doesn't need updates, that's the point. Running the kit again copies whatever is in your Workshop folder now, which would bring in the updated version. Only rerun it if you want that.
+
+</details>
+
+<details>
+<summary><b>Do I need to keep Steam running?</b></summary>
+
+<br>
+
+Not with `-nosteam`. Without it, keep Steam running while you play.
+
+</details>
+
+<details>
+<summary><b>Does this break any rules?</b></summary>
+
+<br>
+
+Not as far as we know. The old build is downloaded through Steam's own console, from your own copy of the game, the same kind of rollback players have used for years. What you must not do is share game files or other people's mods.
+
+</details>
+
+## Glossary
+
+| Word | What it means |
+|---|---|
+| **Build** | A version of the game, like `42.22.2`. It's shown in a corner of the main menu. |
+| **Workshop** | Steam's mod library. Subscribing to a mod there downloads it and keeps it updated automatically. |
+| **Depot** | The package of game files Steam downloads. Project Zomboid's Windows depot is number `108604`. |
+| **Manifest ID** | A long number that points to one exact version of a depot. You copy it from SteamDB. |
+| **Steam console** | A hidden Steam tab for typing commands. It opens with `steam://open/console`. |
+| **User folder** | `C:\Users\<you>\Zomboid`, where the game keeps your saves, settings, mod lists and logs. The frozen copy gets its own, such as `Zomboid_42.22.2`. |
+| **ZombieBuddy** | A helper mod that lets Java mods, such as Project Viewpoint, run. |
+| **Java mod** | A mod that changes the game's core code. More powerful than normal mods, so only use ones you trust. |
+| **Launch options** | Extra settings added when starting the game, like `-nosteam`. |
 
 ## Troubleshooting
 
@@ -247,12 +336,18 @@ If the message says `HTTP 429` instead, Steam is only rate-limiting the check. W
 
 ## Uninstall
 
-1. Delete the two desktop shortcuts.
+1. Delete the two desktop shortcuts and the *How to launch* text file on your desktop.
 2. Delete the `Zomboid_<name>` folder in your user folder. Back up any saves you want to keep first.
 3. Delete the old build's folder: `Steam\steamapps\content\app_108600\depot_108604`.
 
 Your normal `Zomboid` folder and Steam install were never changed, so there's nothing else to undo.
 
 ---
+
+## Disclaimer and license
+
+PZ Freeze Kit is provided as is, with no warranty. Use it at your own risk. It's designed to only copy files and never delete them, but back up anything you care about first.
+
+The kit is released under the [MIT License](LICENSE). Project Zomboid, its game files and every mod belong to their owners. The kit doesn't include or distribute any of them.
 
 <sub>Not affiliated with The Indie Stone, Valve or any mod author. Project Zomboid is a trademark of The Indie Stone.</sub>
